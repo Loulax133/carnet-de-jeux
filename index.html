@@ -308,6 +308,14 @@ h1.th-noel em{color:#B07F0C} h1.th-paques em{color:#B07F0C} h1.th-printemps em{c
 .ptot small{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .pstrip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
 .pstrip::-webkit-scrollbar{display:none}
+.stile.pm{position:relative}.stile.pm .label{padding-right:18px}.pmdots{position:absolute;top:14px;right:14px;display:inline-flex;gap:4px;color:var(--mute)}.pmdots i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.35}.pmdots i.on{opacity:1;background:var(--ink)}.pmtag{color:var(--ink)}
+.stile.pm{cursor:pointer;-webkit-tap-highlight-color:transparent}
+@keyframes pmin{from{transform:translateY(6px) scale(.98)}to{transform:none}}
+.stile.pm-in{animation:pmin .2s ease-out}
+.stile.pm:active{transform:scale(.97);transition:transform .12s}
+.seg.wview{margin:4px 0 2px;max-width:240px}
+.wcard{margin-top:12px}
+.pchip.turn:not(.on){border-color:var(--ink)}
 .pchip{appearance:none;flex:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:500 13px var(--sans);border-radius:999px;padding:8px 12px;cursor:pointer;font-variant-numeric:tabular-nums}
 .pchip b{font-weight:700;margin-left:4px}
 .pchip.on{background:var(--inv-bg);color:var(--inv-ink);border-color:var(--inv-bg)}
@@ -776,7 +784,6 @@ function viewSetup(k){
       const order = [...sel].indexOf(id);
       return `<div class="item" role="button" tabindex="0" data-pick="${id}" data-k="${k}" style="cursor:pointer"><span class="crowned">${photoOf(id) ? av(id,p.name) : `<div class="avatar" style="${order<0?'background:var(--chip);color:var(--ink)':avStyle(id)}">${initial(p.name)}</div>`}${order<0?'':`<span class="obadge">${order+1}</span>`}</span><div class="grow"><div class="name">${esc(p.name)}</div><div class="meta">${plural(cnt(id),'partie')} de ${G.name}</div></div><span class="meta">${order<0?'':'Sélectionné'}</span></div>`;}).join('')}</div></div>
     ${G.virtual ? virtToggle(k) : ''}
-    ${k!=='playlist' && sel.size>1 ? shufToggle(k) : ''}
     ${G.setupExtra ? G.setupExtra() : ''}
     <div style="margin-top:18px"><button class="btn block" data-a="start" data-k="${k}" id="start-${k}" ${ok?'':'disabled'}>${over ? G.max+' joueurs au maximum' : 'Lancer la partie'+(sel.size?' à '+sel.size:'')}</button></div>
     <p class="note">Il manque quelqu'un ? <button class="link" data-go="players">Ajoute-le</button></p>
@@ -807,6 +814,34 @@ const bestOf = (rows, f) => [...rows].sort((a,b)=>b[f]-a[f])[0];
 const stile = (lab, val, sub) => `<div class="stile"><div class="label">${lab}</div><div class="v">${val}</div>${sub?`<div class="meta">${sub}</div>`:''}</div>`;
 const pct = x => Math.round(x*100)+' %';
 /* v43 : section d'un jeu dans la fiche joueur. Avec k et id : pastille de série en face du titre, courbe de forme sous les tuiles. */
+/* v50 (Louis, 29/11) : un joueur qui a des parties seul ET à plusieurs d'un même jeu voit ses tuiles « À plusieurs » ;
+   toucher les tuiles (ou le sélecteur) passe à ses parties « Seul », et inversement. Le choix est retenu par jeu (S.pmode, en mémoire).
+   Les stats sont recalculées sur les seules parties du mode choisi (S.games filtré le temps du calcul, puis remis). En solo, pas de victoires. */
+const isSoloG = g => (g.results||[]).length===1;
+function playerSec(k, id){
+  const mine = S.games.filter(g => kindOf(g)===k && (g.results||[]).some(r => r.id===id)), ns = mine.filter(isSoloG).length, nm = mine.length - ns;
+  if(!ns || !nm) return GAMES[k].player(id);
+  /* v50c (Louis, 29/11) : chaque tuile bascule seule entre « à plusieurs » et « seul » (on peut mélanger). Les deux versions sont calculées,
+     puis chaque tuile est prise dans le mode choisi pour elle (S.pmode['jeu|libellé'], en mémoire). Repère par tuile : deux petits points
+     en haut à droite, et « seul » à côté du libellé. Une tuile qui n'existe que d'un côté (Victoires) ne bascule pas. Forme et série : à plusieurs. */
+  const all = S.games, calc = solo => { try{ S.games = all.filter(g => kindOf(g)!==k || solo === isSoloG(g)); return GAMES[k].player(id); } finally{ S.games = all; } };
+  const hm = calc(false), hs = calc(true);
+  const tiles = h => { const t = document.createElement('template'); t.innerHTML = h; const box = t.content.querySelector('.stiles'), m = new Map();
+    if(box) [...box.children].forEach(el => { const l = el.querySelector('.label'); if(l) m.set(l.textContent.trim(), el); }); return m; };
+  const TM = tiles(hm), TS = tiles(hs); TS.delete('Victoires');
+  const keys = [...TM.keys(), ...[...TS.keys()].filter(x => !TM.has(x))];
+  const out = keys.map(lab => { const key = k+'|'+lab, both = TM.has(lab) && TS.has(lab);
+    const solo = both ? (S.pmode||{})[key]==='solo' : !TM.has(lab), el = (solo ? TS : TM).get(lab).cloneNode(true);
+    if(!both) return el.outerHTML;
+    el.classList.add('pm'); if(S.pmAnim===key) el.classList.add('pm-in');
+    el.setAttribute('data-pmode', key); el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-label', `${lab}, ${solo ? 'parties seul' : 'parties à plusieurs'} : toucher pour ${solo ? 'les parties à plusieurs' : 'les parties seul'}`);
+    if(solo){ const l = el.querySelector('.label'); l.insertAdjacentHTML('beforeend', '<span class="pmtag"> · seul</span>'); }
+    el.insertAdjacentHTML('beforeend', `<span class="pmdots" aria-hidden="true"><i${solo?'':' class="on"'}></i><i${solo?' class="on"':''}></i></span>`);
+    return el.outerHTML; }).join('');
+  const t = document.createElement('template'); t.innerHTML = hm; const box = t.content.querySelector('.stiles'); if(box) box.innerHTML = out;
+  return t.innerHTML;
+}
 const psection = (name, played, tiles, k, id, more) => `${k ? `<div class="sec-h"><h2>${name}</h2>${streakPill(k, id)}</div>` : `<h2>${name}</h2>`}${played ? `<div class="stiles">${tiles}</div>${more||''}${k ? forme(k, id) : ''}` : `<p class="hint">Pas encore de partie de ${name}.</p>`}`;
 /* ===== v43 : tendance, forme, série, record (Louis, 27/11, maquettes validées) =====
    Module : trend {low, min, dec} = le jeu a un score par partie (r.total) ; low = plus bas c'est mieux ; min = écart minimum ;
@@ -1303,7 +1338,7 @@ const vdFresh = n => ({vals:Array(n).fill(0), held:Array(n).fill(false), roll:0}
 /* Carte du plateau : en-tête (lancer n sur 3…), le plateau, une ligne d'aide et les boutons. */
 const vdCard = (top, foot) => `<div class="vtray glass" id="vtray"><div class="vt-top">${top}</div><div class="vd-slot" id="vd-slot"></div><div class="vt-foot">${foot}</div></div>`;
 /* Choix au lancement de la partie. */
-/* v45 (Louis, 27/11) : option « Tirer au sort qui commence », décochée à chaque nouvelle partie. */
+/* v45 (Louis, 27/11) : option « Tirer au sort qui commence ». v50 (Louis, 29/11) : retirée de l'écran de lancement (S.shuf n'est plus jamais posé). */
 const shufToggle = k => { const on = !!(S.shuf && S.shuf[k]);
   return `<button class="vtoggle glass${on?' on':''}" data-a="shuf" data-k="${k}" role="switch" aria-checked="${on}" id="shuf-${k}"><span class="grow"><b>Tirer au sort qui commence</b><span class="hint">L’ordre des joueurs est mélangé au lancement</span></span><span class="sw-ui" aria-hidden="true"></span></button>`; };
 function shuffled(a){ a = [...a]; for(let i=a.length-1; i>0; i--){ let j; try{ const u = new Uint32Array(1); crypto.getRandomValues(u); j = u[0] % (i+1); }catch(e){ j = Math.floor(Math.random()*(i+1)); } [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -1490,7 +1525,8 @@ const MEDAL_SVG = `<svg viewBox="0 0 22 28" width="21" height="27" aria-hidden="
 let wyzLead = null, wyzPh = 1;
 function watchYz(L, P){
   const ids = L.order, n = ids.length, T = ids.map(p => totals(L.scores[p]||{})), f = ids.map(p => filled(L.scores[p]));
-  const turn = n>1 && Math.min(...f) < ALL.length ? f.indexOf(Math.min(...f)) : -1;
+  const turn = wyzTurn(L, f);
+  if(wyzView()==='card') return wyzCard(L, P, T, f, turn);
   const me = p => P.mine(p) ? ' me' : '';
   const v = (p, cid) => { const x = (L.scores[p]||{})[cid]; const has = x!==undefined && x!==null;
     return `<td class="v${me(p)}${has ? (x===0 && cid!=='yb' ? ' zero' : '') : ' empty'}${P.fl(p+':'+cid)}">${has ? (cid==='yb' ? (x?'+'+x*100:'0') : x) : '–'}</td>`; };
@@ -1520,6 +1556,41 @@ function watchYz(L, P){
     </tbody></table></div>
   </div>`;
 }
+/* v50 (Louis, 29/11) : au direct du Yahtzee, choix « Tableau » (tous les joueurs) ou « Fiche » (la même vue que l'écran de saisie,
+   un joueur à la fois). Rangé dans yz-wview, local au téléphone. La fiche suit le joueur en cours ; on peut aller voir un autre joueur
+   (flèches, chips), et elle revient au joueur en cours dès que le tour change. */
+const wyzView = () => { try{ return localStorage.getItem('yz-wview')==='card' ? 'card' : 'grid'; }catch(e){ return 'grid'; } };
+function wyzTurn(L, f){ const n = L.order.length; if(n<2 || Math.min(...f) >= ALL.length) return -1;
+  return typeof L.turn==='number' && L.turn>=0 && L.turn<n ? L.turn : f.indexOf(Math.min(...f)); }
+let wyzPin = null, wyzPinTurn = null;
+function wyzCard(L, P, T, f, turn){
+  const ids = L.order, n = ids.length;
+  if(wyzPin!==null && (wyzPinTurn!==turn || wyzPin>=n)) wyzPin = null;
+  const i = wyzPin!==null ? wyzPin : Math.max(0, turn), id = ids[i], sc = L.scores[id]||{}, t = T[i];
+  const best = Math.max(...T.map(x=>x.total)), lead = n>1 && best>0 && t.total===best;
+  const cell = cid => { const x = sc[cid], has = x!==undefined && x!==null;
+    return `<td class="big${has ? (x===0 && cid!=='yb' ? ' zero' : '') : ' empty-c'}${P.fl(id+':'+cid)}">${has ? (cid==='yb' ? (x ? '+'+x*100 : '0') : x) : '–'}</td>`; };
+  const row = c => `<tr><td class="cat">${c.face ? `<span class="catrow">${dieMini(c.face)}<span>${c.label}<span class="hint">${c.hint}</span></span></span>` : `${c.label}<span class="hint">${c.hint}</span>`}</td>${cell(c.id)}</tr>`;
+  const sum = (label, val, hint) => `<tr class="sum"><td class="cat">${label}${hint?`<span class="hint">${hint}</span>`:''}</td><td class="big">${val}</td></tr>`;
+  return `<div class="pnav glass wcard">
+    <button class="navb" data-a="wyz-prev" aria-label="Joueur précédent" ${n<2?'disabled':''}>‹</button>
+    <div class="pcur">${P.av(id)}<div class="grow"><div class="name">${P.nm(id)}</div><div class="meta">${i===turn ? `<b style="display:block;font-size:inherit;font-weight:600;color:var(--ink)">${P.mine(id)?'ton tour':'son tour'}</b>` : ''}${f[i]}/13 cases${lead ? ' · en tête' : ''}</div></div><div class="ptot"><span data-ck="wyz:${id}" data-n="${t.total}">${t.total}</span><small>pts</small></div></div>
+    <button class="navb" data-a="wyz-next" aria-label="Joueur suivant" ${n<2?'disabled':''}>›</button>
+  </div>
+  ${n>1 ? `<div class="pstrip">${ids.map((x,j)=>`<button class="pchip${j===i?' on':''}${j===turn?' turn':''}" data-a="wyz-p" data-i="${j}">${P.dot(x)}${P.nm(x)} <b data-ck="wyzc:${x}" data-n="${T[j].total}">${T[j].total}</b></button>`).join('')}</div>` : ''}
+  <div class="sheet-wrap glass dense"><table class="sheet solo"><tbody>
+    <tr class="section"><td class="cat label">Section haute</td><td></td></tr>
+    ${UPPER.map(row).join('')}
+    ${sum('Sous-total', t.up, t.up<BONUS_AT ? 'reste '+(BONUS_AT-t.up)+' pour la prime' : 'prime gagnée')}
+    ${sum('Prime', t.bonus, '35 si 63 ou plus')}
+    <tr class="section"><td class="cat label">Section basse</td><td></td></tr>
+    ${LOWER.map(row).join('')}
+    <tr><td class="cat">Yahtzee bonus<span class="hint">+100 par Yahtzee en plus</span></td>${cell('yb')}</tr>
+    ${sum('Section basse', t.low)}
+    <tr class="total"><td class="cat">Total</td><td data-ck="wyzt:${id}" data-n="${t.total}">${t.total}</td></tr>
+  </tbody></table></div>`;
+}
+function wyzGo(i, turn){ wyzPin = i; wyzPinTurn = turn; render(); }
 /* Après chaque rendu du direct : en-tête et tableau défilent ensemble à l'horizontale ; photos en fondu selon la position. */
 function wyzAfter(){
   const h = document.getElementById('wyz-head'), b = document.getElementById('wyz-body'); if(!h || !b) return;
@@ -1627,7 +1698,9 @@ function yzFloat(){ const t = document.getElementById('vd-slot'), f = document.g
   if(!t || !f || isLand()){ yzOn = false; if(f) f.classList.remove('on'); return; }
   const on = yzOn = t.getBoundingClientRect().bottom < 40; if(f.classList.contains('on')!==on) f.classList.toggle('on', on); }
 addEventListener('scroll', yzFloat, {passive:true});
-function yzAfter(){ yzFloat(); const V = yzV(); if(!V || !document.getElementById('vd-slot')) return;
+let yzSentP = null;
+function yzAfter(){ if(S.live.yahtzee && S.yzp!==yzSentP){ yzSentP = S.yzp; watchSoon('yahtzee'); }
+  yzFloat(); const V = yzV(); if(!V || !document.getElementById('vd-slot')) return;
   vdMount(V.vals.map((v,i) => ({v: V.roll ? v : 0, held: !!V.held[i]})), {label:'Gardés', onTap: yzHold, onThrow: yzRoll}); }
 function clickYz(el, a){
   if(el.dataset.vc){ yzCommit(el.dataset.vc); return true; }
@@ -3940,7 +4013,7 @@ function viewPlayer(){
   ${troRow(id)}
   ${friendCard(p)}
   ${(() => { const on = GAME_ORDER.filter(k=>GAMES[k].stats(id).played), off = GAME_ORDER.filter(k=>!on.includes(k));
-    return on.map(k=>GAMES[k].player(id)).join('') + (off.length ? `<p class="hint" style="margin-top:${on.length?18:6}px">Pas encore de partie de ${andList(off.map(k=>GAMES[k].name))}.</p>` : ''); })()}
+    return on.map(k=>playerSec(k, id)).join('') + (off.length ? `<p class="hint" style="margin-top:${on.length?18:6}px">Pas encore de partie de ${andList(off.map(k=>GAMES[k].name))}.</p>` : ''); })()}
   ${faceCard(id)}
   ${mine.length ? `<h2>Dernières parties</h2><div class="glass" style="padding:4px 16px"><div class="list">${mine.slice(0,8).map(g=>`<div class="item"><div class="grow"><div class="name">${GAMES[kindOf(g)].name}</div><div class="meta">${new Date(g.date).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'long'})}</div></div><div class="meta" style="text-align:right;color:var(--ink)">${GAMES[kindOf(g)].outcome(g, id)}</div></div>`).join('')}</div></div>` : ''}`;
 }
@@ -3981,7 +4054,7 @@ function viewStats(){
   const ids = new Set(); if(grp.length>1) grp.forEach(id=>ids.add(id)); else gs.forEach(g=>(g.results||[]).forEach(r=>ids.add(r.id)));
   const vs = grp.length>1 ? groupDuel(k, gs, grp, nameOf) : '';
   /* v43 : un seul joueur choisi → ses stats de ce jeu (comme dans sa fiche) avant le classement. */
-  const solo = grp.length===1 ? GAMES[k].player(grp[0]).replace(`<h2>${GAMES[k].name}</h2>`, `<h2>${esc(nameOf(grp[0]))}</h2>`) : '';
+  const solo = grp.length===1 ? playerSec(k, grp[0]).replace(`<h2>${GAMES[k].name}</h2>`, `<h2>${esc(nameOf(grp[0]))}</h2>`) : '';
   if(solo) top += solo + `<h2>Podium</h2>`;
   /* v43 : carte « En série » en fin de podium (pleine largeur). */
   const sc = streakCard(k, ids, nameOf, gs), html = GAMES[k].statsView(top + vs, ids, nameOf, gs);
@@ -4949,8 +5022,10 @@ function watchSync(){ if(db) return; Object.keys(GAMES).forEach(k => { if(S.live
 function watchMeta(L){ const me = myUid(), ok = friendUids(), uids = {}, cols = {};
   L.order.forEach(p => { const pl = S.players[p]||{}; if(pl.uid) uids[p] = pl.uid; if(pl.color) cols[p] = pl.color; });
   return {uids, cols, viewers: [...new Set(Object.values(uids).filter(u => u!==me && ok.has(u)))]}; }
+/* v50 : au Yahtzee, le joueur affiché chez l'auteur (S.yzp) part avec l'état (turn) : le « son tour » du spectateur suit la vraie fiche ouverte,
+   même quand on ne note pas dans l'ordre (avant : déduit du nombre de cases remplies, restait bloqué sur un joueur en retard). */
 const watchDoc = (k, L, meta, extra) => ({owner:myUid(), ownerName:(S.acct.profile||{}).name||'Un ami', k, viewers:meta.viewers, uids:meta.uids,
-  state:JSON.stringify({...L, cols:meta.cols}), ...extra});
+  state:JSON.stringify({...L, cols:meta.cols, ...(k==='yahtzee' && typeof S.yzp==='number' && S.view==='yahtzee' ? {turn:S.yzp} : {})}), ...extra});
 async function watchPush(k){
   if(db || !online() || !navigator.onLine || !GAMES[k] || !GAMES[k].watch) return;
   const me = myUid(), L = S.live[k], id = me+'_'+k;
@@ -5036,6 +5111,7 @@ function viewWatch(){
   return `${back}<div class="label"><span class="live-dot"></span>En direct · partie de ${esc(d.ownerName)}</div>
   <h1>Le <em>${GAMES[d.k].name}</em></h1>
   <p class="sub">${W.err ? 'Connexion perdue, on réessaie…' : age > 120000 ? `Dernier score noté il y a ${Math.round(age/60000)} min.` : 'Les scores se mettent à jour tout seuls.'}</p>
+  ${d.k==='yahtzee' ? `<div class="seg wview" role="tablist">${[['grid','Tableau'],['card','Fiche']].map(([v,t])=>`<button class="${wyzView()===v?'on':''}" data-a="wview" data-val="${v}" role="tab" aria-selected="${wyzView()===v}">${t}</button>`).join('')}</div>` : ''}
   ${GAMES[d.k].watch(L, P)}
   <p class="note">Tu regardes la partie : seul ${esc(d.ownerName)} peut noter les scores.</p>`;
 }
@@ -5293,7 +5369,7 @@ async function saveFinished(k){ return GAMES[k].record(S.live[k]); }
 
 $app.addEventListener('toggle', e => { if(e.target && e.target.id==='privacy') S.privOpen = e.target.open; }, true);
 $app.addEventListener('input', e => { if(e.target && e.target.id==='fb-text'){ S.fbk.draft = e.target.value; if(S.fbk.err){ S.fbk.err = null; const x = document.getElementById('fb-err'); if(x) x.remove(); } } });
-const CLICK_SEL = '[data-go],[data-a],[data-pick],[data-rm],[data-rm-yes],[data-mg],[data-mg-yes],[data-rg],[data-rg-yes],[data-seg],[data-player],[data-color],[data-drivefile],[data-friend],[data-fra],[data-frx],[data-frlink],[data-frnew],[data-lkopen],[data-me],[data-bk],[data-share],[data-frsend],[data-wshare],[data-watch],[data-game],[data-sgrp],[data-look],[data-hgrp]'
+const CLICK_SEL = '[data-go],[data-a],[data-pick],[data-rm],[data-rm-yes],[data-mg],[data-mg-yes],[data-rg],[data-rg-yes],[data-seg],[data-player],[data-color],[data-drivefile],[data-friend],[data-fra],[data-frx],[data-frlink],[data-frnew],[data-lkopen],[data-me],[data-bk],[data-share],[data-frsend],[data-wshare],[data-watch],[data-game],[data-sgrp],[data-look],[data-hgrp],[data-pmode]'
   + GAME_ORDER.map(k=>GAMES[k].sel ? ','+GAMES[k].sel : '').join('');
 $app.addEventListener('click', async e => {
   const el = e.target.closest(CLICK_SEL); if(!el) return;
@@ -5308,6 +5384,8 @@ $app.addEventListener('click', async e => {
   if(el.dataset.color){ const i=document.getElementById('edit-name'); if(i) S.edit.name=i.value; S.edit.color=el.dataset.color; render(); return; }
   if(el.dataset.seg){ S[el.dataset.seg]=el.dataset.val; render(); return; }
   if('hgrp' in el.dataset){ const id = el.dataset.hgrp, g = S.hgroup||[]; S.hgroup = !id ? [] : g.includes(id) ? g.filter(x=>x!==id) : [...g, id]; render(); return; }
+  if(el.dataset.pmode){ const key = el.dataset.pmode, cur = (S.pmode||{})[key]==='solo' ? 'solo' : 'multi';
+    S.pmode = {...(S.pmode||{}), [key]: cur==='solo' ? 'multi' : 'solo'}; S.pmAnim = key; render(); S.pmAnim = null; return; }
   if('sgrp' in el.dataset){ const id = el.dataset.sgrp, g = S.sgroup||[]; S.sgroup = !id ? [] : g.includes(id) ? g.filter(x=>x!==id) : [...g, id]; render(); return; }
   if(el.dataset.pick){ const s=S.pick[el.dataset.k]; s.has(el.dataset.pick)?s.delete(el.dataset.pick):s.add(el.dataset.pick); render(); return; }
   if(el.dataset.rm){ S.confirm='rm-'+el.dataset.rm; render(); return; }
@@ -5340,6 +5418,10 @@ $app.addEventListener('click', async e => {
   else if(a==='shuf'){ S.shuf = {...(S.shuf||{}), [k]: !(S.shuf && S.shuf[k])}; render(); }
   else if(a==='vtoggle'){ S.virt = {...(S.virt||{}), [k]: !virtOn(k)}; render(); }
   else if(a==='w-back'){ S.watch=null; clearTimeout(wPollT); go('home'); }
+  else if(a==='wview'){ try{ localStorage.setItem('yz-wview', el.dataset.val); }catch(e){} wyzPin = null; render(); }
+  else if(a==='wyz-p' || a==='wyz-prev' || a==='wyz-next'){ const W = S.watch, L = W && W.d && W.d.st; if(!L) return;
+    const n = L.order.length, f = L.order.map(p => filled(L.scores[p])), turn = wyzTurn(L, f), cur = wyzPin!==null ? wyzPin : Math.max(0, turn);
+    wyzGo(a==='wyz-p' ? Number(el.dataset.i) : (cur + (a==='wyz-next' ? 1 : -1) + n) % n, turn); }
   else if(a==='res-again'){ replay(); }
   else if(a==='res-back'){ const f = S.result && S.result.from; S.result=null; go(f==='history'?'history':'home'); if(f==='watch') checkInbox(); }
   else if(a==='res-fix'){ reopenGame(); }
@@ -5419,7 +5501,7 @@ function cropPanel(){
       if(S.edit && S.edit.id===src.id){ S.edit.photo = cv.toDataURL('image/jpeg', 0.82); render(); } } };
 }
 $app.addEventListener('change', e => { if(e.target.id==='photo-file' && e.target.files[0]){ loadPhoto(e.target.files[0]); e.target.value=''; return; } if(e.target.id==='import-file' && e.target.files[0]){ importData(e.target.files[0]); e.target.value=''; } });
-$app.addEventListener('keydown', e => { if((e.key==='Enter'||e.key===' ') && e.target.matches('td.cell,[data-pick],[data-player],.item[data-go]')){ e.preventDefault(); e.target.click(); } });
+$app.addEventListener('keydown', e => { if((e.key==='Enter'||e.key===' ') && e.target.matches('td.cell,[data-pick],[data-player],.item[data-go],.stile.pm')){ e.preventDefault(); e.target.click(); } });
 
 /* ================= boot ================= */
 async function boot(){
@@ -5449,7 +5531,7 @@ boot();
 
 <script>
 /* Offline + updates. Updating only replaces the app files; game data lives in localStorage and is never touched. */
-window.APP_VERSION = '49';
+window.APP_VERSION = '50';
 if('serviceWorker' in navigator){
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if(reloading) return; reloading = true; location.reload(); });

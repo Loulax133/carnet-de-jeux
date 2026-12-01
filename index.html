@@ -167,6 +167,12 @@ nav.tabs{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:ca
 .tbl-wrap{overflow-x:auto}
 .chips.sm{gap:6px;margin:-6px 0 18px}
 .chips.sm .chip{padding:7px 12px;font-size:13px}
+/* v51 : filtre par joueurs sur une seule ligne qui défile, fondu sur le bord quand il reste des noms à voir. */
+.chips.sgrp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+.chips.sgrp::-webkit-scrollbar{display:none}
+.chips.sgrp .chip{flex:none;white-space:nowrap}
+.chips.sgrp.fl{--fl:28px}.chips.sgrp.fr{--fr:36px}
+.pdot.gst{background:none!important;border:1.5px dashed var(--gc,currentColor);box-sizing:border-box;width:10px;height:10px}
 .lg-step{display:flex;align-items:center;gap:12px;padding:9px 0;font-size:14px;line-height:1.35}
 .lg-step.done{color:var(--mute)}
 .lg-dot{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font:700 12px var(--sans);border:1.5px solid var(--ink);color:var(--ink)}
@@ -4035,6 +4041,21 @@ function groupDuel(k, gs, grp, nameOf){
   <div class="glass" style="padding:4px 16px"><div class="list">${rows.map((r,i)=>`<div class="item"><span class="duel-rk">${i+1}</span>${av(r.id, nameOf(r.id))}<div class="grow"><div class="name">${esc(nameOf(r.id))}</div><div class="bar"><i style="width:${Math.round(r.n/gs.length*100)}%${barC(r.id)}"></i></div></div><div class="tok">${r.n}<small>/ ${gs.length}</small></div></div>`).join('')}</div></div>
   <p class="note">${two ? 'Qui a fini devant l’autre' : 'Qui a fini le mieux classé du groupe'}, sur ${plural(gs.length,'partie')} ensemble${GAMES[k].duelNote||''}.</p>`;
 }
+/* v51 : chips du filtre par joueurs (Stats et Historique). Une ligne qui défile : joueurs choisis d'abord, puis par nombre
+   de parties dans le pool (ordre stable quand on choisit), puis alphabétique. Invité = prénom seul + pastille en pointillés. */
+const GUEST_RE = /^(.+?) \(invité de .+\)$/;
+function guestShort(id, name){ const p = S.players[id]; if(p && p.uid) return null;
+  if(p && p.guest && p.guest.name) return p.guest.name; const m = GUEST_RE.exec(name||''); return m ? m[1] : null; }
+function grpChips(attr, pickable, grp, pool, nameOf){
+  if(pickable.length<2) return '';
+  const n = {}; pool.forEach(g => (g.results||[]).forEach(r => { n[r.id] = (n[r.id]||0) + 1; }));
+  const ord = [...pickable].sort((a,b) => (grp.includes(b) - grp.includes(a)) || (n[b]||0) - (n[a]||0) || nameOf(a).localeCompare(nameOf(b),'fr'));
+  const chip = id => { const full = nameOf(id), sh = guestShort(id, full), on = grp.includes(id), c = colorOf(id);
+    const pd = sh ? `<span class="pdot gst" style="--gc:${c||'currentColor'}"></span>` : dot(id);
+    return `<button class="chip${on?' on':''}" data-${attr}="${id}" aria-pressed="${on}"${sh ? ` aria-label="${esc(full)}" title="${esc(full)}"` : ''}>${pd}${esc(sh||full)}</button>`; };
+  return `<div class="chips sm sgrp" role="group" aria-label="Filtrer par joueurs"><button class="chip${grp.length?'':' on'}" data-${attr}="" aria-pressed="${!grp.length}">Tous</button>${ord.map(chip).join('')}</div>`;
+}
+function sgrpFade(el){ const max = el.scrollWidth - el.clientWidth; el.classList.toggle('fl', el.scrollLeft > 2); el.classList.toggle('fr', max > 2 && el.scrollLeft < max - 2); }
 function viewStats(){
   const k = S.sgame; const all = S.games.filter(g=>kindOf(g)===k);
   const seen = new Set(); all.forEach(g=>(g.results||[]).forEach(r=>seen.add(r.id)));
@@ -4045,7 +4066,7 @@ function viewStats(){
   const together = g => { const ids = (g.results||[]).map(r=>r.id); return grp.every(id=>ids.includes(id)); };
   const gs = grp.length ? all.filter(together) : all;
   const names = andList(grp.map(id=>esc(nameOf(id))));
-  const chips = pickable.length>1 ? `<div class="chips sm sgrp" role="group" aria-label="Filtrer par joueurs"><button class="chip${grp.length?'':' on'}" data-sgrp="" aria-pressed="${!grp.length}">Tous</button>${pickable.map(id=>`<button class="chip${grp.includes(id)?' on':''}" data-sgrp="${id}" aria-pressed="${grp.includes(id)}">${dot(id)}${esc(nameOf(id))}</button>`).join('')}</div>` : '';
+  const chips = grpChips('sgrp', pickable, grp, all, nameOf);
   const sub = !grp.length ? "Sur l'ensemble des parties enregistrées." : grp.length===1 ? `Seulement les parties avec ${names}.` : `Seulement les parties jouées ensemble par ${names}.`;
   let top = `<div class="label">${plural(gs.length,'partie')} de ${GAMES[k].name}${grp.length>1?' ensemble':''}</div><h1>Les <em>stats</em></h1>
     <p class="sub">${sub}</p>${seg('sgame',GAME_ORDER.map(k=>[k,GAMES[k].name]),'gseg')}${chips}`;
@@ -4070,7 +4091,7 @@ function viewHistory(){
   const pickable = sortedPlayers().filter(([id]) => seen.has(id)).map(([id]) => id);
   const grp = (S.hgroup||[]).filter(id => pickable.includes(id));
   const gs = base.filter(g => grp.every(id => (g.results||[]).some(r => r.id===id))).sort((a,b)=>b.date-a.date);
-  const hchips = pickable.length>1 ? `<div class="chips sm sgrp" role="group" aria-label="Filtrer par joueurs"><button class="chip${grp.length?'':' on'}" data-hgrp="" aria-pressed="${!grp.length}">Tous</button>${pickable.map(id=>`<button class="chip${grp.includes(id)?' on':''}" data-hgrp="${id}" aria-pressed="${grp.includes(id)}">${dot(id)}${esc(pname(id, lastName(id)))}</button>`).join('')}</div>` : '';
+  const hchips = grpChips('hgrp', pickable, grp, base, id => pname(id, lastName(id)));
   const top = `<div class="label">${plural(gs.length,'partie')}</div><h1>Les <em>parties</em></h1>
     <p class="sub">La plus récente en premier.</p><div class="hbar">${seg('hfilter',[['all','Tout'], ...GAME_ORDER.map(k=>[k,GAMES[k].name])],'gseg')}${!db && (online() || S.drive.on) ? `<button class="navb sync${S.syncing?' go':''}" data-a="sync-all" id="hsync" aria-label="Synchroniser avec mon compte et mes amis" title="Synchroniser avec mon compte et mes amis" ${S.syncing?'disabled':''}>${SYNC_IC}${syncTodo()?'<span class="obadge" aria-hidden="true"></span>':''}</button>` : ''}</div>`;
   if(!gs.length) return top + hchips + (grp.length ? `<div class="glass empty"><div class="serif">Jamais ensemble</div><p>Aucune partie avec ${andList(grp.map(id=>esc(pname(id, lastName(id)))))}${f==='all' ? '' : ' au '+GAMES[f].name}.</p><button class="btn ghost" data-hgrp="">Voir toutes les parties</button></div>` : `<div class="glass empty"><div class="serif">Rien d'enregistré</div><p>Chaque partie terminée arrive ici avec la date et les scores de chacun.</p></div>`);
@@ -5310,6 +5331,7 @@ function afterRender(same){
   qFloat();
   /* v32 : le jeu choisi reste visible dans le sélecteur qui défile (5 jeux). */
   $app.querySelectorAll('.gseg').forEach(sg => { const on = sg.querySelector('.on'); if(on && sg.scrollWidth > sg.clientWidth) sg.scrollLeft = Math.max(0, on.offsetLeft - (sg.clientWidth - on.offsetWidth)/2); });
+  $app.querySelectorAll('.chips.sgrp').forEach(el => { sgrpFade(el); el.addEventListener('scroll', () => sgrpFade(el), {passive:true}); });
   { const G = GAMES[S.view]; if(G && G.after) G.after(rm); }
   if(S.view==='watch') wyzAfter();
 }
@@ -5531,7 +5553,7 @@ boot();
 
 <script>
 /* Offline + updates. Updating only replaces the app files; game data lives in localStorage and is never touched. */
-window.APP_VERSION = '50';
+window.APP_VERSION = '51';
 if('serviceWorker' in navigator){
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if(reloading) return; reloading = true; location.reload(); });

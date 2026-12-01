@@ -781,14 +781,19 @@ function viewSetup(k){
     <p class="sub">Commence par ajouter les joueurs de ta bande.</p>
     <div class="glass empty"><div class="serif">Aucun joueur pour l'instant</div><p>Chaque joueur ajouté garde ses stats d'une partie à l'autre.</p>
     <button class="btn" data-go="players">Ajouter des joueurs</button></div>`;
-  const cnt = id => S.games.filter(g=>kindOf(g)===k && (g.results||[]).some(r=>r.id===id)).length;
+  /* v52 : habitués en haut. Tri par parties de ce jeu, puis par parties tous jeux (utile pour un jeu jamais joué), puis alphabétique.
+     L'ordre ne bouge pas quand on sélectionne (on touche dans l'ordre du tour). */
+  const nk = {}, na = {}; S.games.forEach(g => { const same = kindOf(g)===k; (g.results||[]).forEach(r => { na[r.id] = (na[r.id]||0) + 1; if(same) nk[r.id] = (nk[r.id]||0) + 1; }); });
+  const cnt = id => nk[id]||0;
+  ps.sort((a,b) => cnt(b[0]) - cnt(a[0]) || (na[b[0]]||0) - (na[a[0]]||0) || a[1].name.localeCompare(b[1].name,'fr'));
+  const gname = (id, p) => { const sh = guestShort(id, p.name), m = sh && GUEST_RE.exec(p.name); return sh ? {n:sh, inv: m ? `Invité de ${m[2]} · ` : 'Invité · '} : {n:p.name, inv:''}; };
   const over = G.max && sel.size > G.max, ok = sel.size >= G.min && !over && (!G.needsNet || navigator.onLine);
   return `${back}
     <div class="label">${G.name} · nouvelle partie</div><h1>Qui <em>joue</em> ce soir ?</h1>
     <p class="sub">Sélectionne les joueurs dans l'ordre du tour.${G.setupNote||''}</p>
     <div class="glass" style="padding:8px 16px"><div class="list">${ps.map(([id,p])=>{
       const order = [...sel].indexOf(id);
-      return `<div class="item" role="button" tabindex="0" data-pick="${id}" data-k="${k}" style="cursor:pointer"><span class="crowned">${photoOf(id) ? av(id,p.name) : `<div class="avatar" style="${order<0?'background:var(--chip);color:var(--ink)':avStyle(id)}">${initial(p.name)}</div>`}${order<0?'':`<span class="obadge">${order+1}</span>`}</span><div class="grow"><div class="name">${esc(p.name)}</div><div class="meta">${plural(cnt(id),'partie')} de ${G.name}</div></div><span class="meta">${order<0?'':'Sélectionné'}</span></div>`;}).join('')}</div></div>
+      return `<div class="item" role="button" tabindex="0" data-pick="${id}" data-k="${k}" style="cursor:pointer"><span class="crowned">${photoOf(id) ? av(id,p.name) : `<div class="avatar" style="${order<0?'background:var(--chip);color:var(--ink)':avStyle(id)}">${initial(p.name)}</div>`}${order<0?'':`<span class="obadge">${order+1}</span>`}</span><div class="grow"><div class="name">${esc(gname(id,p).n)}</div><div class="meta">${gname(id,p).inv}${plural(cnt(id),'partie')} de ${G.name}</div></div><span class="meta">${order<0?'':'Sélectionné'}</span></div>`;}).join('')}</div></div>
     ${G.virtual ? virtToggle(k) : ''}
     ${G.setupExtra ? G.setupExtra() : ''}
     <div style="margin-top:18px"><button class="btn block" data-a="start" data-k="${k}" id="start-${k}" ${ok?'':'disabled'}>${over ? G.max+' joueurs au maximum' : 'Lancer la partie'+(sel.size?' à '+sel.size:'')}</button></div>
@@ -4043,7 +4048,7 @@ function groupDuel(k, gs, grp, nameOf){
 }
 /* v51 : chips du filtre par joueurs (Stats et Historique). Une ligne qui défile : joueurs choisis d'abord, puis par nombre
    de parties dans le pool (ordre stable quand on choisit), puis alphabétique. Invité = prénom seul + pastille en pointillés. */
-const GUEST_RE = /^(.+?) \(invité de .+\)$/;
+const GUEST_RE = /^(.+?) \(invité de (.+)\)$/;
 function guestShort(id, name){ const p = S.players[id]; if(p && p.uid) return null;
   if(p && p.guest && p.guest.name) return p.guest.name; const m = GUEST_RE.exec(name||''); return m ? m[1] : null; }
 function grpChips(attr, pickable, grp, pool, nameOf){
@@ -5553,7 +5558,7 @@ boot();
 
 <script>
 /* Offline + updates. Updating only replaces the app files; game data lives in localStorage and is never touched. */
-window.APP_VERSION = '51';
+window.APP_VERSION = '52';
 if('serviceWorker' in navigator){
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if(reloading) return; reloading = true; location.reload(); });

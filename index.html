@@ -435,6 +435,12 @@ details.rules b{color:var(--ink);font-weight:600}
 @keyframes wmpop{0%{transform:scale(.3) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
 .wrk{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;border:1px solid var(--line);font-size:11.5px;font-weight:600;color:var(--mute);margin-top:1px}
 .wsheet td.need{color:var(--mute);font-weight:600}
+/* v58 : rang à gauche des classements (médaille du 1er, numéro pour les autres) */
+.lrk{flex:none;width:22px;display:grid;place-items:center;margin-right:-6px}
+.lrk .wrk{margin-top:0}
+.lrk .wmedal svg{width:17px;height:22px}
+.land-tbl td,.land-tbl th{white-space:nowrap}
+.land-tbl tr.tot td{font-weight:700;border-top:1px solid var(--ink)}
 .pchip.static{cursor:default}
 .field{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}
 .field:last-of-type{border-bottom:0}
@@ -494,6 +500,7 @@ h1.rv{animation:rv-in .4s cubic-bezier(.2,.8,.3,1) backwards}
 @keyframes dot-in{from{opacity:0;transform:scale(.2)}}
 .sky-chart .ln{stroke-dasharray:1;stroke-dashoffset:0;animation:draw .9s cubic-bezier(.4,0,.2,1) backwards}
 .sky-chart .ln-f{animation:fade-in .5s ease backwards}
+.sky-chart .ln.ln-s{animation-duration:.55s}
 .sky-chart circle.pt{transform-box:fill-box;transform-origin:center;animation:dot-in .22s ease-out backwards}
 /* Direct : ce qui vient de changer chez le spectateur */
 @keyframes flash{0%{background-color:color-mix(in srgb,var(--ink) 16%,transparent)}100%{background-color:transparent}}
@@ -538,6 +545,8 @@ main[data-vt]>.q-float{animation:none}
 .sheet td.vpick .vpot{display:inline-block;min-width:40px;padding:3px 9px;border-radius:999px;border:1px dashed var(--mute);color:var(--mute);font-size:16px}
 .sheet td.vpick.best .vpot{border-style:solid;border-color:var(--ink);color:var(--ink)}
 .sheet td.vlock{min-width:62px;color:var(--line)}
+.sheet td.na,.sheet tr.na td{color:var(--mute)!important;opacity:.5}
+.sheet tr.na .hint{color:var(--mute)}
 .sheet td .vpot.ybon.on{border-style:solid!important;background:#EDBE36;color:#4a3304}
 .sheet td.vpick.cross .vpot{border-color:#C99417;color:var(--gold-ink)}
 .sheet td .vpot.ybon{appearance:none;cursor:pointer;font-family:inherit;border-style:dashed!important;display:inline-block;min-width:40px;padding:3px 9px;border-radius:999px;font-size:16px;border:1px solid #C99417;background:color-mix(in srgb,#EDBE36 22%,transparent);color:var(--gold-ink)}
@@ -690,7 +699,7 @@ function pausedCards(){
   return [...S.paused].sort((a,b)=>b.at-a.at).map(x => { const {who, st} = liveSummary(x.k, x.live);
     return `<button class="wcard glass" data-a="resume" data-id="${esc(x.id)}"><span class="grow"><span class="label">${ago(x.at)}</span><b>${GAMES[x.k].name}</b><span class="hint">${esc(who)} · ${st}</span></span><span class="pill">Reprendre</span></button>`; }).join('');
 }
-function resetGameUi(k){ S.yzp = null; S.yzUndo = null; S.confirm = null; if(GAMES[k].resetUi) GAMES[k].resetUi(); }
+function resetGameUi(k){ S.yzp = null; S.yzUndo = null; S.gUndo = null; S.confirm = null; if(GAMES[k].resetUi) GAMES[k].resetUi(); }
 async function pauseGame(k){
   const L = S.live[k]; if(db || !L) return;
   S.paused = [...(S.paused||[]), {id:uid(), k, live:JSON.parse(JSON.stringify(L)), at:Date.now()}];
@@ -1374,6 +1383,13 @@ const LOWER = [
   {id:'ch',label:'Chance',hint:'N’importe quoi · somme des 5 dés'}];
 const ALL = [...UPPER,...LOWER];
 const BONUS_AT = 63, BONUS = 35;
+/* v56 (Louis, 05/12) : scores devenus impossibles = grisés (et plus touchables pour le bonus).
+   - Yahtzee bonus : impossible dès que la case Yahtzee est barrée à 0 (on ne grise pas si un bonus est déjà noté, pour ne rien cacher).
+   - Prime : impossible quand même 5 dés partout dans les cases hautes restantes ne suffisent plus pour 63. */
+const yzEmpty = x => x===undefined || x===null;
+const ybDead = sc => !!sc && sc.yz===0 && !sc.yb;
+const primeDead = sc => { sc = sc || {}; const up = UPPER.reduce((a,c)=>a+(sc[c.id]||0),0); if(up >= BONUS_AT) return false;
+  return up + UPPER.reduce((a,c)=>a+(yzEmpty(sc[c.id]) ? 5*c.face : 0),0) < BONUS_AT; };
 function totals(sc){
   sc = sc || {};
   const up = UPPER.reduce((a,c)=>a+(sc[c.id]||0),0);
@@ -1411,6 +1427,7 @@ function viewYahtzee(){
   const cell = (cid, label, v, txt) => { const has = v!==undefined && v!==null;
     /* v46 : Yahtzee bonus en jeu virtuel = automatique (+100 quand on choisit sa case). On le montre pour qu'on ne cherche pas à le toucher. */
     /* v47 : le +100 n'est inscrit qu'avec la case choisie (règle officielle) ; toucher la pastille inscrit la case du joker si elle est imposée. */
+    if(cid==='yb' && ybDead(sc)) return `<td class="big na" aria-label="Yahtzee bonus impossible : Yahtzee barré">–</td>`;
     if(V && cid==='yb' && ybNow) return `<td class="big"><button class="vpot ybon${crossV?' on':''}" data-a="yb-go" aria-pressed="${!!crossV}" aria-label="${crossV ? 'Annuler le Yahtzee bonus' : 'Prendre le Yahtzee bonus en barrant une case'}">${has ? txt+' ' : ''}+100</button></td>`;
     if(V && crossV && !has && cid!=='yb') return `<td class="cell big vpick cross" data-vc="${cid}" tabindex="0" role="button" aria-label="${esc(name)}, barrer ${label}"><span class="vpot">0</span></td>`;
     /* Sinon la ligne Yahtzee bonus reste corrigeable à la main (roue), même vide : un bonus oublié peut toujours être ajouté. */
@@ -1445,11 +1462,11 @@ function viewYahtzee(){
     <tbody>
       <tr class="section"><td class="cat label">Section haute</td><td></td></tr>
       ${UPPER.map(row).join('')}
-      ${sum('Sous-total', t.up, t.up<BONUS_AT ? 'reste '+(BONUS_AT-t.up)+' pour la prime' : 'prime gagnée')}
-      ${sum('Prime', t.bonus, '35 si 63 ou plus')}
+      ${sum('Sous-total', t.up, t.up>=BONUS_AT ? 'prime gagnée' : primeDead(sc) ? 'prime impossible' : 'reste '+(BONUS_AT-t.up)+' pour la prime')}
+      ${primeDead(sc) ? `<tr class="sum na"><td class="cat">Prime<span class="hint">63 hors d’atteinte</span></td><td class="big">0</td></tr>` : sum('Prime', t.bonus, '35 si 63 ou plus')}
       <tr class="section"><td class="cat label">Section basse</td><td></td></tr>
       ${LOWER.map(row).join('')}
-      <tr class="${V?'':'rt'}" data-p="${id}" data-c="yb"><td class="cat">Yahtzee bonus<span class="hint">+100 par Yahtzee en plus</span></td>${cell('yb','Yahtzee bonus', nb||null, '+'+nb*100)}</tr>
+      <tr class="${ybDead(sc)?'na':V?'':'rt'}" data-p="${id}" data-c="yb"><td class="cat">Yahtzee bonus<span class="hint">${ybDead(sc) ? 'impossible : Yahtzee barré' : '+100 par Yahtzee en plus'}</span></td>${cell('yb','Yahtzee bonus', nb||null, '+'+nb*100)}</tr>
       ${sum('Section basse', t.low)}
       <tr class="total"><td class="cat">Total</td><td data-ck="yzt:${id}" data-n="${t.total}">${t.total}</td></tr>
     </tbody></table></div>
@@ -1465,6 +1482,7 @@ function yzTop(){ const el = document.querySelector('.pnav'); if(!el) return;
   const y = el.getBoundingClientRect().top + window.scrollY - 12; if(Math.abs(window.scrollY - y) > 4) window.scrollTo({top:Math.max(0,y), behavior:'smooth'}); }
 function openCell(pid, cid){
   const L = S.live.yahtzee; const c = ALL.find(x=>x.id===cid); const cur = (L.scores[pid]||{})[cid];
+  if(cid==='yb' && ybDead(L.scores[pid])){ toast('Yahtzee barré : pas de Yahtzee bonus possible.'); return; }
   let opts, title = c ? c.label : 'Yahtzee bonus', meta, def = 0;
   if(cid==='yb'){ opts=[0,1,2,3,4].map(n=>({v:n,t:n?'+'+n*100:'0'})); meta='Un nouveau Yahtzee alors que la case Yahtzee est déjà à 50 rapporte 100.'; }
   else if(c.face){ opts=[0,1,2,3,4,5].map(n=>({v:n*c.face,t:String(n*c.face)})); meta=`Additionne seulement les ${c.face}. Exemple : trois ${c.face} = ${3*c.face}.`; }
@@ -1532,6 +1550,22 @@ function sheetYz(g, sh, ids, nmOf, head, el, title){
 /* v34 : direct Yahtzee. Les noms restent collés en haut (tableau d'en-tête séparé, même colonnes, défilement horizontal
    synchronisé) ; les photos sortent par le haut de l'écran en se fondant. Médaille d'or au premier, rang sous les autres.
    Prime : ce qu'il reste à faire pour la prime, en négatif. */
+/* v58 (Louis, 06/12) : mise à niveau des autres jeux sur le Yahtzee.
+   Rangs : ex æquo = même rang. La médaille « pop » quand le 1er change (mémorisé par écran dans G_LEAD). */
+const G_LEAD = {};
+function gRanks(key, ids, val, low, show){
+  const rk = {}; ids.forEach(id => { const v = val(id); rk[id] = v===null ? null : 1 + ids.filter(x => { const w = val(x); return w!==null && (low ? w < v : w > v); }).length; });
+  const lead = show ? ids.filter(id => rk[id]===1).join(',') : '', prev = G_LEAD[key], pop = !!lead && prev!==undefined && prev!==lead;
+  G_LEAD[key] = lead;
+  return id => !show || ids.length<2 ? '' : rk[id]===null ? '<span class="lrk"></span>'
+    : `<span class="lrk">${rk[id]===1 ? `<span class="wmedal${pop?' pop':''}" role="img" aria-label="Premier">${MEDAL_SVG}</span>` : `<span class="wrk" aria-label="${rk[id]}e">${rk[id]}</span>`}</span>`;
+}
+/* Barre « Annuler » juste après une manche / un tour, comme au Yahtzee. S.gUndo = {k, n, txt} ; n = nombre de manches juste après. */
+function gUndoSet(k, n, txt){ S.gUndo = {k, n, txt}; }
+const gUndoBar = (k, n) => { const U = S.gUndo; return U && U.k===k && U.n===n
+  ? `<div class="undo-bar glass"><span class="meta">${U.txt}</span><button class="link" data-a="g-undo" id="g-undo">Annuler</button></div>` : ''; };
+/* Paysage (téléphone tourné) : classement et tableau complet à gauche, saisie à droite. */
+const gLand = (left, right) => `<div class="yz-land"><div class="yz-left">${left}</div><div class="yz-right">${right}</div></div>`;
 const MEDAL_SVG = `<svg viewBox="0 0 22 28" width="21" height="27" aria-hidden="true"><path d="M4.6 0h4.6l3.1 9.4-3.7 2.3z" fill="var(--ink)"/><path d="M17.4 0h-4.6l-3.1 9.4 3.7 2.3z" fill="var(--mute)"/><circle cx="11" cy="18.6" r="8.6" fill="#EDBE36"/><circle cx="11" cy="18.6" r="8.6" fill="none" stroke="#C99417" stroke-width="1.2"/><circle cx="11" cy="18.6" r="6.2" fill="none" stroke="#FBE38A" stroke-width=".9"/><text x="11" y="22.3" text-anchor="middle" font-size="10" font-weight="700" fill="#6B4A06" font-family="-apple-system,system-ui,sans-serif">1</text></svg>`;
 let wyzLead = null, wyzPh = 1;
 function watchYz(L, P){
@@ -1540,13 +1574,14 @@ function watchYz(L, P){
   if(wyzView()==='card') return wyzCard(L, P, T, f, turn);
   const me = p => P.mine(p) ? ' me' : '';
   const v = (p, cid) => { const x = (L.scores[p]||{})[cid]; const has = x!==undefined && x!==null;
+    if(cid==='yb' && ybDead(L.scores[p])) return `<td class="v na${me(p)}">–</td>`;
     return `<td class="v${me(p)}${has ? (x===0 && cid!=='yb' ? ' zero' : '') : ' empty'}${P.fl(p+':'+cid)}">${has ? (cid==='yb' ? (x?'+'+x*100:'0') : x) : '–'}</td>`; };
   const row = c => `<tr><td class="cat">${c.label}</td>${ids.map(p=>v(p, c.id)).join('')}</tr>`;
   const sum = (label, key, cls='sum') => `<tr class="${cls}"><td class="cat">${label}</td>${ids.map((p,i)=>`<td class="${me(p).trim()}">${T[i][key]}</td>`).join('')}</tr>`;
   /* Prime : 35 si gagnée, 0 si la section haute est remplie sans l'atteindre, sinon −(63 − sous-total). */
   const prime = `<tr class="sum"><td class="cat">Prime</td>${ids.map((p,i) => { const t = T[i], sc = L.scores[p]||{};
     const upDone = UPPER.every(c => sc[c.id]!==undefined && sc[c.id]!==null);
-    return t.bonus ? `<td class="${me(p).trim()}">${t.bonus}</td>` : upDone ? `<td class="${me(p).trim()} need">0</td>` : `<td class="${me(p).trim()} need">−${BONUS_AT - t.up}</td>`; }).join('')}</tr>`;
+    return t.bonus ? `<td class="${me(p).trim()}">${t.bonus}</td>` : primeDead(sc) && !upDone ? `<td class="${me(p).trim()} na">0</td>` : upDone ? `<td class="${me(p).trim()} need">0</td>` : `<td class="${me(p).trim()} need">−${BONUS_AT - t.up}</td>`; }).join('')}</tr>`;
   /* Rang : ex æquo = même rang ; rien tant que personne n'a marqué. */
   const rk = T.map(t => 1 + T.filter(u => u.total > t.total).length), showRk = n>1 && T.some(t => t.total>0);
   const lead = showRk ? ids.filter((p,i) => rk[i]===1).join(',') : null, newLead = lead && wyzLead!==null && lead!==wyzLead; wyzLead = lead;
@@ -1569,17 +1604,20 @@ function watchYz(L, P){
 }
 /* v50 (Louis, 29/11) : au direct du Yahtzee, choix « Tableau » (tous les joueurs) ou « Fiche » (la même vue que l'écran de saisie,
    un joueur à la fois). Rangé dans yz-wview, local au téléphone. La fiche suit le joueur en cours ; on peut aller voir un autre joueur
-   (flèches, chips), et elle revient au joueur en cours dès que le tour change. */
+   (flèches, chips, glisser sur la fiche).
+   v53 (Louis, 05/12) : la fiche choisie reste affichée, même quand le tour change (avant : retour au joueur en cours à chaque tour).
+   Elle ne suit le tour que tant qu'on n'a pas choisi de joueur ; changer de vue (Tableau/Fiche) ou quitter le direct remet le suivi. */
 const wyzView = () => { try{ return localStorage.getItem('yz-wview')==='card' ? 'card' : 'grid'; }catch(e){ return 'grid'; } };
 function wyzTurn(L, f){ const n = L.order.length; if(n<2 || Math.min(...f) >= ALL.length) return -1;
   return typeof L.turn==='number' && L.turn>=0 && L.turn<n ? L.turn : f.indexOf(Math.min(...f)); }
 let wyzPin = null, wyzPinTurn = null;
 function wyzCard(L, P, T, f, turn){
   const ids = L.order, n = ids.length;
-  if(wyzPin!==null && (wyzPinTurn!==turn || wyzPin>=n)) wyzPin = null;
+  if(wyzPin!==null && wyzPin>=n) wyzPin = null;
   const i = wyzPin!==null ? wyzPin : Math.max(0, turn), id = ids[i], sc = L.scores[id]||{}, t = T[i];
   const best = Math.max(...T.map(x=>x.total)), lead = n>1 && best>0 && t.total===best;
   const cell = cid => { const x = sc[cid], has = x!==undefined && x!==null;
+    if(cid==='yb' && ybDead(sc)) return `<td class="big na">–</td>`;
     return `<td class="big${has ? (x===0 && cid!=='yb' ? ' zero' : '') : ' empty-c'}${P.fl(id+':'+cid)}">${has ? (cid==='yb' ? (x ? '+'+x*100 : '0') : x) : '–'}</td>`; };
   const row = c => `<tr><td class="cat">${c.face ? `<span class="catrow">${dieMini(c.face)}<span>${c.label}<span class="hint">${c.hint}</span></span></span>` : `${c.label}<span class="hint">${c.hint}</span>`}</td>${cell(c.id)}</tr>`;
   const sum = (label, val, hint) => `<tr class="sum"><td class="cat">${label}${hint?`<span class="hint">${hint}</span>`:''}</td><td class="big">${val}</td></tr>`;
@@ -1588,20 +1626,29 @@ function wyzCard(L, P, T, f, turn){
     <div class="pcur">${P.av(id)}<div class="grow"><div class="name">${P.nm(id)}</div><div class="meta">${i===turn ? `<b style="display:block;font-size:inherit;font-weight:600;color:var(--ink)">${P.mine(id)?'ton tour':'son tour'}</b>` : ''}${f[i]}/13 cases${lead ? ' · en tête' : ''}</div></div><div class="ptot"><span data-ck="wyz:${id}" data-n="${t.total}">${t.total}</span><small>pts</small></div></div>
     <button class="navb" data-a="wyz-next" aria-label="Joueur suivant" ${n<2?'disabled':''}>›</button>
   </div>
-  ${n>1 ? `<div class="pstrip">${ids.map((x,j)=>`<button class="pchip${j===i?' on':''}${j===turn?' turn':''}" data-a="wyz-p" data-i="${j}">${P.dot(x)}${P.nm(x)} <b data-ck="wyzc:${x}" data-n="${T[j].total}">${T[j].total}</b></button>`).join('')}</div>` : ''}
-  <div class="sheet-wrap glass dense"><table class="sheet solo"><tbody>
+  ${n>1 ? `<div class="pstrip" data-sort>${wyzRank(L).map(j => { const x = ids[j]; return `<button class="pchip${j===i?' on':''}${j===turn?' turn':''}" data-a="wyz-p" data-i="${j}" data-pid="${esc(x)}" data-flip="wyz:${esc(x)}">${P.dot(x)}${P.nm(x)} <b data-ck="wyzc:${x}" data-n="${T[j].total}">${T[j].total}</b></button>`; }).join('')}</div>` : ''}
+  <div class="sheet-wrap glass dense" id="wyzsheet-w"><table class="sheet solo"><tbody>
     <tr class="section"><td class="cat label">Section haute</td><td></td></tr>
     ${UPPER.map(row).join('')}
-    ${sum('Sous-total', t.up, t.up<BONUS_AT ? 'reste '+(BONUS_AT-t.up)+' pour la prime' : 'prime gagnée')}
-    ${sum('Prime', t.bonus, '35 si 63 ou plus')}
+    ${sum('Sous-total', t.up, t.up>=BONUS_AT ? 'prime gagnée' : primeDead(sc) ? 'prime impossible' : 'reste '+(BONUS_AT-t.up)+' pour la prime')}
+    ${primeDead(sc) ? `<tr class="sum na"><td class="cat">Prime<span class="hint">63 hors d’atteinte</span></td><td class="big">0</td></tr>` : sum('Prime', t.bonus, '35 si 63 ou plus')}
     <tr class="section"><td class="cat label">Section basse</td><td></td></tr>
     ${LOWER.map(row).join('')}
-    <tr><td class="cat">Yahtzee bonus<span class="hint">+100 par Yahtzee en plus</span></td>${cell('yb')}</tr>
+    <tr${ybDead(sc)?' class="na"':''}><td class="cat">Yahtzee bonus<span class="hint">${ybDead(sc) ? 'impossible : Yahtzee barré' : '+100 par Yahtzee en plus'}</span></td>${cell('yb')}</tr>
     ${sum('Section basse', t.low)}
     <tr class="total"><td class="cat">Total</td><td data-ck="wyzt:${id}" data-n="${t.total}">${t.total}</td></tr>
   </tbody></table></div>`;
 }
-function wyzGo(i, turn){ wyzPin = i; wyzPinTurn = turn; render(); }
+function wyzGo(i, turn){ wyzPin = i; wyzPinTurn = turn; wyzChip = true; render(); }
+let wyzChip = false, wChipX = {};
+/* v55 (Louis, 05/12) : chez le spectateur, la bande des noms est rangée par score (le plus gros total en premier ; à égalité, ordre du tour).
+   Flèches et glisser suivent cet ordre. Le joueur choisi reste le même quand le classement bouge (repéré par sa place dans L.order). */
+function wyzRank(L){ const T = L.order.map(p => totals(L.scores[p]||{}).total);
+  return L.order.map((_, j) => j).sort((a, b) => T[b]-T[a] || a-b); }
+function wyzStep(dir){ const W = S.watch, L = W && W.d && W.d.st; if(!L || L.order.length<2) return;
+  const n = L.order.length, f = L.order.map(p => filled(L.scores[p])), turn = wyzTurn(L, f), cur = wyzPin!==null ? wyzPin : Math.max(0, turn);
+  const R = wyzRank(L), at = R.indexOf(cur);
+  wyzGo(R[(at + dir + n) % n], turn); }
 /* Après chaque rendu du direct : en-tête et tableau défilent ensemble à l'horizontale ; photos en fondu selon la position. */
 function wyzAfter(){
   const h = document.getElementById('wyz-head'), b = document.getElementById('wyz-body'); if(!h || !b) return;
@@ -1687,7 +1734,7 @@ function yzTrayCard(V){
 /* v43 : paysage (même règle que le CSS paysage). Un changement d'orientation redessine la vue. */
 const LAND_Q = matchMedia('(orientation:landscape) and (max-height:520px)');
 const isLand = () => LAND_Q.matches;
-LAND_Q.addEventListener && LAND_Q.addEventListener('change', () => { if(S.view==='yahtzee') render(); });
+LAND_Q.addEventListener && LAND_Q.addEventListener('change', () => { if(['yahtzee','skyjo','tarot','farkle'].includes(S.view)) render(); });
 /* Feuille complète (paysage, saisie manuelle) : cases en lignes, joueurs en colonnes, toucher une case = saisir. */
 function yzLandSheet(L, cur){ const ids = L.order, T = ids.map(x=>totals(L.scores[x]||{}));
   const cell = (x, c) => { const v = (L.scores[x]||{})[c.id], has = v!==undefined && v!==null;
@@ -1695,9 +1742,9 @@ function yzLandSheet(L, cur){ const ids = L.order, T = ids.map(x=>totals(L.score
   const row = c => `<tr><td class="cat">${c.face ? `<span class="catrow">${dieMini(c.face)}<span>${c.label}</span></span>` : c.label}</td>${ids.map(x=>cell(x,c)).join('')}</tr>`;
   const sum = (lab, f, cls) => `<tr class="${cls||'sum'}"><td class="cat">${lab}</td>${ids.map((x,i)=>`<td${ids[cur]===x?' class="cur"':''}>${f(T[i], x)}</td>`).join('')}</tr>`;
   return `<div class="sheet-wrap glass dense yz-full"><table class="sheet"><thead><tr><th class="cat"></th>${ids.map((x,i)=>`<th${i===cur?' class="cur"':''}>${av(x, pname(x,L.names[x]))}${esc(pname(x,L.names[x]))}</th>`).join('')}</tr></thead><tbody>
-    ${UPPER.map(row).join('')}${sum('Prime', t=>t.bonus ? 35 : `<span class="meta">${t.up}/63</span>`)}
+    ${UPPER.map(row).join('')}${sum('Prime', (t, x)=>t.bonus ? 35 : primeDead(L.scores[x]) ? '<span class="na">0</span>' : `<span class="meta">${t.up}/63</span>`)}
     ${LOWER.map(row).join('')}
-    <tr><td class="cat">Yahtzee bonus</td>${ids.map(x=>{ const nb=(L.scores[x]||{}).yb||0; return `<td class="cell${nb?'':' empty-c'}${ids[cur]===x?' cur':''}" tabindex="0" role="button" data-p="${x}" data-c="yb" aria-label="${esc(pname(x,L.names[x]))}, Yahtzee bonus">${nb?'+'+nb*100:'–'}</td>`; }).join('')}</tr>
+    <tr><td class="cat">Yahtzee bonus</td>${ids.map(x=>{ const nb=(L.scores[x]||{}).yb||0; if(ybDead(L.scores[x])) return `<td class="na${ids[cur]===x?' cur':''}" aria-label="Yahtzee bonus impossible">–</td>`; return `<td class="cell${nb?'':' empty-c'}${ids[cur]===x?' cur':''}" tabindex="0" role="button" data-p="${x}" data-c="yb" aria-label="${esc(pname(x,L.names[x]))}, Yahtzee bonus">${nb?'+'+nb*100:'–'}</td>`; }).join('')}</tr>
     ${sum('Total', t=>t.total, 'total')}</tbody></table></div>`; }
 /* Bandeau des dés (Yahtzee virtuel) : collé en haut quand le plateau sort de l'écran. Lecture seule. Gardés à gauche. */
 function yzFloatBand(V){ const h = V.vals.map((v,i)=>({v, held:!!V.held[i]}));
@@ -1732,9 +1779,10 @@ function clickYz(el, a){
   return false;
 }
 let sw0=null;
-$app.addEventListener('touchstart', e => { if(e.target.closest('#yzsheet') && e.touches.length===1) sw0={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}; else sw0=null; }, {passive:true});
+$app.addEventListener('touchstart', e => { if(e.target.closest('#yzsheet,#wyzsheet-w') && e.touches.length===1) sw0={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}; else sw0=null; }, {passive:true});
 $app.addEventListener('touchend', e => { if(!sw0) return; const t=e.changedTouches[0], dx=t.clientX-sw0.x, dy=t.clientY-sw0.y;
-  if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5 && Date.now()-sw0.t<600) yzMove(dx<0?1:-1); sw0=null; }, {passive:true});
+  if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5 && Date.now()-sw0.t<600){
+    if(S.view==='watch') wyzStep(dx<0?1:-1); else yzMove(dx<0?1:-1); } sw0=null; }, {passive:true});
 defGame('yahtzee', {
   name:'Yahtzee', doc:'current', min:1, trend:{min:6}, manualEnd:true, virtual:true, virtualHint:'5 dés sur le téléphone, tu touches la case pour noter',
   card: L => ({dice:`${dieFace(5)}${dieFace(5)}`, hint:'5 dés · 13 tours · le plus gros total gagne',
@@ -1828,7 +1876,7 @@ const tableRules = () => { const RU = S.rules421;
 /* ================= 421 view ================= */
 /* Ligne « Pot » en tête de liste pendant la charge ; disparaît quand le pot est vide. */
 const POT_IC = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="2.6"/><path d="M5 6.5v3.6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6.5"/><path d="M5 10.1v3.6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-3.6"/><path d="M5 13.7v3.6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-3.6"/></svg>`;
-const potRow = st => st.done || st.phase!=='charge' || st.pot<=0 ? '' : `<div class="item pot-row" id="pot-row"><div class="avatar pot-av">${POT_IC}</div><div class="grow"><div class="name">Pot</div><div class="meta">Reste à prendre</div>
+const potRow = st => st.done || st.phase!=='charge' || st.pot<=0 ? '' : `<div class="item pot-row" id="pot-row">${st.log.length && st.log.length < 1e9 && Object.keys(st.tokens).length>1 ? '<span class="lrk"></span>' : ''}<div class="avatar pot-av">${POT_IC}</div><div class="grow"><div class="name">Pot</div><div class="meta">Reste à prendre</div>
   <div class="bar"><i data-bk="qb:pot" data-w="${Math.round(st.pot/POT*100)}" style="width:${Math.round(st.pot/POT*100)}%;background:var(--mute)"></i></div></div><div class="tok"><span data-ck="q:pot" data-n="${st.pot}">${st.pot}</span><small>jeton${st.pot>1?'s':''}</small></div></div>`;
 function view421(){
   const L = S.live['421'];
@@ -1844,9 +1892,12 @@ function view421(){
     else { const a=Math.min(want,st.tokens[R.w]); preview = `${nm(R.w)} donne ${plural(a,'jeton')} à ${nm(R.l)}.${st.tokens[R.w]-a===0?' '+nm(R.w)+' sort de la partie.':''}`; }
   }
   const rank = id => { const i = st.out.indexOf(id); return i<0 ? '' : (i===0?'1er':(i+1)+'e')+' sorti'; };
-  const players = L.order.map(id => {
+  /* v58 : classement (1er sorti en tête, puis le moins de jetons), rang à gauche, les lignes glissent quand ça bouge. */
+  const q4v = id => { const i = st.out.indexOf(id); return i>=0 ? i : 100 + st.tokens[id]; };
+  const q4rk = gRanks('421', L.order, q4v, true, st.log.length>0);
+  const players = [...L.order].sort((a,b) => q4v(a)-q4v(b)).map(id => {
     const out = st.out.includes(id); const t = st.tokens[id];
-    return `<div class="item${out?' out':''}" data-row="${id}">${av(id,pname(id,L.names[id]))}<div class="grow"><div class="name">${nm(id)}</div><div class="meta">${out ? rank(id) : (st.done && id===st.loser ? 'Perd la partie' : '')}</div>
+    return `<div class="item${out?' out':''}" data-row="${id}" data-flip="q:${id}">${q4rk(id)}${av(id,pname(id,L.names[id]))}<div class="grow"><div class="name">${nm(id)}</div><div class="meta">${out ? rank(id) : (st.done && id===st.loser ? 'Perd la partie' : '')}</div>
       <div class="bar"><i data-bk="qb:${id}" data-w="${Math.round(t/POT*100)}" style="width:${Math.round(t/POT*100)}%${barC(id)}"></i></div></div><div class="tok"><span data-ck="q:${id}" data-n="${t}">${t}</span><small>jeton${t>1?'s':''}</small></div></div>`;}).join('');
   const chipsFor = (key, exclude) => playing.filter(id=>id!==exclude).map(id=>`<button class="chip${R[key]===id?' on':''}" data-r="${key}" data-id="${id}">${dot(id)}${nm(id)}</button>`).join('');
   const last = st.log.slice(-5).reverse();
@@ -1854,6 +1905,7 @@ function view421(){
   <div class="label">${st.done ? 'Partie terminée' : st.phase==='charge' ? `Charge · ${plural(st.pot,'jeton')} au pot` : 'Décharge · pot vide'}</div>
   <h1>Le <em>421</em></h1>
   <p class="sub">${st.done ? `${nm(st.loser)} est le dernier avec des jetons.` : st.phase==='charge' ? 'Le plus faible de la manche prend des jetons dans le pot.' : 'Le meilleur donne ses jetons au plus faible. À 0, tu sors.'}</p>
+  ${gUndoBar('421', (L.rounds||[]).length)}
   <div class="glass" style="padding:8px 16px" id="q-list"><div class="list">${potRow(st)}${players}</div></div>
   ${st.done ? '' : `<div class="q-float glass${qOn?' on':''}" id="q-float" aria-hidden="${!qOn}">${st.phase==='charge' && st.pot>0 ? `<span class="pchip static" data-qs="pot" style="color:var(--mute)">Pot <b style="color:var(--ink)" data-ck="qs:pot" data-n="${st.pot}">${st.pot}</b></span>` : ''}${L.order.map(id=>`<span class="pchip static${st.out.includes(id)?' out':''}" data-qs="${id}">${dot(id)}${nm(id)} <b data-ck="qs:${id}" data-n="${st.tokens[id]}">${st.tokens[id]}</b></span>`).join('')}</div>`}
   ${st.done ? '' : `<div class="glass" style="padding:6px 18px 18px;margin-top:14px">
@@ -1908,8 +1960,10 @@ function sheet421(g, sh, ids, nmOf, head, el, title){
 function watch421(L, P){
   const st = run421(L), RU = rulesOf(L);
   const rank = id => { const i = st.out.indexOf(id); return i<0 ? '' : (i===0?'1er':(i+1)+'e')+' sorti'; };
-  const players = L.order.map(id => { const out = st.out.includes(id), t = st.tokens[id];
-    return `<div class="item${out?' out':''}${P.fl(id)}">${P.av(id)}<div class="grow"><div class="name">${P.nm(id)}${P.mine(id)?' <span class="hint">· toi</span>':''}</div><div class="meta">${out ? rank(id) : ''}</div>
+  const q4v = id => { const i = st.out.indexOf(id); return i>=0 ? i : 100 + st.tokens[id]; };
+  const q4rk = gRanks('w421', L.order, q4v, true, st.log.length>0);
+  const players = [...L.order].sort((a,b) => q4v(a)-q4v(b)).map(id => { const out = st.out.includes(id), t = st.tokens[id];
+    return `<div class="item${out?' out':''}${P.fl(id)}" data-flip="wq:${id}">${q4rk(id)}${P.av(id)}<div class="grow"><div class="name">${P.nm(id)}${P.mine(id)?' <span class="hint">· toi</span>':''}</div><div class="meta">${out ? rank(id) : ''}</div>
       <div class="bar"><i data-bk="wqb:${id}" data-w="${Math.round(t/POT*100)}" style="width:${Math.round(t/POT*100)}%"></i></div></div><div class="tok"><span data-ck="wq:${id}" data-n="${t}">${t}</span><small>jeton${t>1?'s':''}</small></div></div>`; }).join('');
   const last = st.log.slice(-5).reverse();
   return `<p class="sub" style="margin-top:-6px">${st.phase==='charge' ? `Charge · ${plural(st.pot,'jeton')} au pot` : 'Décharge · pot vide'}</p>
@@ -1929,6 +1983,7 @@ function click421(el, a){
     const src = qTarget(ch ? 'pot' : R.w);
     const from = src ? src.getBoundingClientRect() : null, round = {c:R.c, w:R.w, l:R.l, nen:R.nen};
     L.rounds = [...(L.rounds||[]), round];
+    gUndoSet('421', L.rounds.length, `Manche ${L.rounds.length} · ${ch ? nm(round.l)+' prend <b>'+n+'</b>' : nm(round.w)+' donne <b>'+n+'</b> à '+nm(round.l)}`);
     S.r421 = {c:'421', w:null, l:null, nen:false};
     const done = run421(L).done;
     if(!done){ S.fly = {from, to:round.l, n};
@@ -2011,8 +2066,9 @@ function viewSky(){
   const F = S.skyFix, R = F || S.sky;
   const order = [...L.order].sort((a,b)=>st.tot[a]-st.tot[b]);
   const maxT = Math.max(SKY_END, ...L.order.map(id=>st.tot[id]));
+  const skrk = gRanks('skyjo', L.order, id => st.tot[id], true, st.log.length>0);
   const standings = order.map((id,i) => { const t = st.tot[id];
-    return `<div class="item">${av(id,pname(id,L.names[id]))}<div class="grow"><div class="name">${nm(id)}</div>
+    return `<div class="item" data-flip="s:${id}">${skrk(id)}${av(id,pname(id,L.names[id]))}<div class="grow"><div class="name">${nm(id)}</div>
       <div class="meta">${st.done && st.winners.includes(id) ? 'Gagne la partie' : i===0 && st.log.length ? 'En tête' : t>=SKY_END-20 && !st.done ? 'Reste '+Math.max(0,SKY_END-t)+' avant '+SKY_END : ''}</div>
       <div class="bar"><i data-bk="sb:${id}" data-w="${Math.max(0,Math.round(t/maxT*100))}" style="width:${Math.max(0,Math.round(t/maxT*100))}%${barC(id)}"></i></div></div><div class="tok"><span data-ck="s:${id}" data-n="${t}">${t}</span><small>pts</small></div></div>`; }).join('');
   const all = L.order.every(id => R.scores[id]!==undefined);
@@ -2022,12 +2078,13 @@ function viewSky(){
     preview = v>0 && beaten ? `${nm(c)} n'a pas le plus petit score seul : ses ${v} points passent à ${v*2}.` : `${nm(c)} a le plus petit score seul : pas de pénalité.`;
     if(v<=0 && beaten) preview = `${nm(c)} n'a pas le plus petit score, mais son score n'est pas positif : pas de doublement.`; }
   const rows = st.log.map((r,i)=>`<tr class="sky-row${F&&F.i===i?' on':''}" data-a="sky-fix" data-i="${i}"><td style="text-align:left" class="meta">M${i+1}</td>${L.order.map(id=>`<td>${r.fin[id]}${r.closer===id?(r.dbl?' <span class="meta">×2</span>':' <span class="meta">•</span>'):''}</td>`).join('')}</tr>`).reverse().join('');
-  return `<button class="back" data-go="home">← Jeux</button>
+  const head = `<button class="back" data-go="home">← Jeux</button>
   <div class="label">${st.done ? 'Partie terminée' : 'Manche '+(st.log.length+1)}</div>
   <h1>Le <em>Skyjo</em></h1>
   <p class="sub">${st.done ? `${st.winners.map(nm).join(' & ')} gagne avec ${st.lead} points.` : `Le plus petit total gagne. Fin de partie dès qu'un joueur atteint ${SKY_END}.`}</p>
-  <div class="glass" style="padding:8px 16px"><div class="list">${standings}</div></div>
-  ${st.done ? '' : `<div class="glass" id="sky-form" style="padding:6px 18px 18px;margin-top:14px">
+  ${gUndoBar('skyjo', (L.rounds||[]).length)}
+  <div class="glass" style="padding:8px 16px"><div class="list">${standings}</div></div>`;
+  const form = st.done ? '' : `<div class="glass" id="sky-form" style="padding:6px 18px 18px;margin-top:14px">
     ${F ? `<div class="field" style="margin-bottom:0"><span class="label">Correction · manche ${F.i+1}</span></div>` : ''}
     <div class="field"><span class="label">Points de la manche</span><span class="hint">Additionne les cartes encore devant chaque joueur. Les colonnes de 3 cartes identiques ne comptent pas.</span>
       <div class="stack" style="gap:8px">${L.order.map(id=>`<button class="pickbtn" data-a="sky-score" data-id="${id}"><span>${dot(id)}${nm(id)}</span><span class="c">${R.scores[id]===undefined?'–':R.scores[id]}</span></button>`).join('')}</div></div>
@@ -2037,11 +2094,13 @@ function viewSky(){
     ${F ? `<button class="btn block" data-a="sky-fix-ok" id="sky-fix-ok" ${all&&R.closer?'':'disabled'}>Enregistrer la correction</button>
     <button class="link" data-a="sky-fix-no" style="display:block;margin:12px auto 0">Annuler</button>`
     : `<button class="btn block" data-a="sky-round" id="sky-round" ${all&&R.closer?'':'disabled'}>Valider la manche</button>`}
-  </div>`}
-  ${st.log.length ? `<h2>Manches</h2><div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats">
-    <thead><tr><th></th>${L.order.map(id=>`<th>${dot(id)}${nm(id)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+  </div>`;
+  const totRow = `<tr class="tot"><td style="text-align:left">Total</td>${L.order.map(id=>`<td>${st.tot[id]}</td>`).join('')}</tr>`;
+  const table = st.log.length ? `<h2>Manches</h2><div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats${isLand()?' land-tbl':''}">
+    <thead><tr><th></th>${L.order.map(id=>`<th>${dot(id)}${nm(id)}</th>`).join('')}</tr></thead><tbody>${rows}${isLand() ? totRow : ''}</tbody></table>
     <p class="hint" style="margin:8px 0">• a fini la manche · ×2 points doublés · touche une manche pour la corriger</p>
-    <button class="link" data-a="sky-undo" id="sky-undo">Annuler la dernière manche</button></div>` : ''}
+    <button class="link" data-a="sky-undo" id="sky-undo">Annuler la dernière manche</button></div>` : '';
+  return `${isLand() && form ? gLand(head + table, form) : head + form + table}
   ${endControls('skyjo', st.done, `Enregistrer la victoire de ${st.winners.map(nm).join(' & ')} dans l'historique ?`)}
   ${rulesSky(false)}`;
 }
@@ -2083,7 +2142,9 @@ function skyChart(ids, st, nmOf, el, o){
   const END = o && 'end' in o ? o.end : SKY_END, UNIT = (o && o.unit) || 'manche';
   const n = st.log.length; if(!n) return '';
   /* v29 : la courbe se dessine à l'ouverture (0,9 s). el = temps écoulé depuis l'ouverture de l'écran. */
-  const anim = typeof el==='number' && el < 1500 && !reduceMotion(), D0 = 120 - (el||0), dl = ms => anim ? ` style="animation-delay:${Math.round(ms)}ms"` : '';
+  /* v54 : o.col (couleur venue d'ailleurs, ex. le direct) ; o.grow = seule la dernière manche se trace (direct, à chaque manche notée). */
+  const grow = !!(o && o.grow) && n > 1;
+  const anim = typeof el==='number' && el < 1500 && !reduceMotion(), D0 = (grow ? 60 : 120) - (el||0), dl = ms => anim ? ` style="animation-delay:${Math.round(ms)}ms"` : '';
   const cum = {}; ids.forEach(id => { let t = 0; cum[id] = [0, ...st.log.map(r => (t += (r.fin[id]||0)))]; });
   const all = ids.flatMap(id=>cum[id]); let lo = Math.min(0, ...all), hi = Math.max(END||0, ...all);
   const span = (hi - lo) || 10, step = [10,20,25,50,100,200,250,500,1000].find(s => span/s <= 5) || 2000;
@@ -2092,12 +2153,17 @@ function skyChart(ids, st, nmOf, el, o){
   const X = i => L + (n ? i/n : 0)*(W-L-R), Y = v => T + (hi-v)/(hi-lo)*(H-T-B);
   const f = v => Math.round(v*10)/10;
   const DASH = ['', '6 4', '2 3', '9 3 2 3'], seen = {};
-  const style = ids.map(id => { const c = colorOf(id) || 'var(--ink)', i = seen[c] = (seen[c]===undefined ? 0 : seen[c]+1); return {c, d: DASH[i % DASH.length]}; });
-  let grid = ''; for(let v = lo; v <= hi; v += step) grid += `<line class="ax" x1="${L}" x2="${W-R}" y1="${f(Y(v))}" y2="${f(Y(v))}"${v===0?'':' stroke-opacity=".5"'}/><text x="${L-6}" y="${f(Y(v))+3.5}" text-anchor="end">${v}</text>`;
+  const style = ids.map(id => { const c = (o && o.col ? o.col(id) : colorOf(id)) || 'var(--ink)', i = seen[c] = (seen[c]===undefined ? 0 : seen[c]+1); return {c, d: DASH[i % DASH.length]}; });
+  let grid = ''; for(let v = lo; v <= hi; v += step) grid += `<line class="ax" x1="${L}" x2="${W-R}" y1="${f(Y(v))}" y2="${f(Y(v))}"${v===0?'':' stroke-opacity=".5"'}/><text x="${L-6}" y="${f(Y(v))+3.5}" text-anchor="end">${o && o.fmt ? o.fmt(v) : v}</text>`;
   const every = Math.ceil(n/10); let xl = '';
   for(let i = 0; i <= n; i++) if(i===n || i % every === 0) xl += `<text x="${f(X(i))}" y="${H-6}" text-anchor="middle">${i}</text>`;
   const lines = ids.map((id,j) => { const s = style[j], P = cum[id].map((v,i)=>[f(X(i)), f(Y(v))]);
     /* Trait plein : un path avec pathLength=1 qui se trace. Pointillés : un simple fondu (le tracé casserait les pointillés). */
+    if(grow && anim){ const A = P.slice(0, -1), B = P.slice(-2), pl = Q => Q.map(p=>p.join(',')).join(' ');
+      return `<polyline points="${pl(A)}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${s.d?` stroke-dasharray="${s.d}"`:''}/>`
+        + (s.d ? `<polyline points="${pl(B)}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="${s.d}" class="ln-f"${dl(D0)}/>`
+               : `<path d="M${B.map(p=>p.join(' ')).join('L')}" pathLength="1" class="ln ln-s" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linecap="round"${dl(D0)}/>`)
+        + (n <= 15 ? cum[id].slice(1).map((v,i)=>`<circle cx="${f(X(i+1))}" cy="${f(Y(v))}" r="2.6" fill="${s.c}"${i===n-1?` class="pt"${dl(D0 + 520)}`:''}/>`).join('') : ''); }
     const line = s.d || !anim ? `<polyline points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${s.d?` stroke-dasharray="${s.d}"`:''}${anim?` class="ln-f"${dl(D0)}`:''}/>`
       : `<path d="M${P.map(p=>p.join(' ')).join('L')}" pathLength="1" class="ln" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"${dl(D0)}/>`;
     return line + (n <= 15 ? cum[id].slice(1).map((v,i)=>`<circle cx="${f(X(i+1))}" cy="${f(Y(v))}" r="2.6" fill="${s.c}"${anim?` class="pt"${dl(D0 + (i+1)/n*900)}`:''}/>`).join('') : ''); }).join('');
@@ -2117,13 +2183,15 @@ function sheetSky(g, sh, ids, nmOf, head, el, title){
 function watchSky(L, P){
   const st = runSky(L), order = [...L.order].sort((a,b)=>st.tot[a]-st.tot[b]);
   const maxT = Math.max(SKY_END, ...L.order.map(id=>st.tot[id]));
+  const skrk = gRanks('wsky', L.order, id => st.tot[id], true, st.log.length>0);
   const standings = order.map((id,i) => { const t = st.tot[id];
-    return `<div class="item${P.fl(id)}">${P.av(id)}<div class="grow"><div class="name">${P.nm(id)}${P.mine(id)?' <span class="hint">· toi</span>':''}</div>
+    return `<div class="item${P.fl(id)}" data-flip="ws:${id}">${skrk(id)}${P.av(id)}<div class="grow"><div class="name">${P.nm(id)}${P.mine(id)?' <span class="hint">· toi</span>':''}</div>
       <div class="meta">${i===0 && st.log.length ? 'En tête' : t>=SKY_END-20 ? 'Reste '+Math.max(0,SKY_END-t)+' avant '+SKY_END : ''}</div>
       <div class="bar"><i data-bk="wsb:${id}" data-w="${Math.max(0,Math.round(t/maxT*100))}" style="width:${Math.max(0,Math.round(t/maxT*100))}%"></i></div></div><div class="tok"><span data-ck="ws:${id}" data-n="${t}">${t}</span><small>pts</small></div></div>`; }).join('');
   const rows = st.log.map((r,i)=>`<tr><td style="text-align:left" class="meta">M${i+1}</td>${L.order.map(id=>`<td>${r.fin[id]}${r.closer===id?(r.dbl?' <span class="meta">×2</span>':' <span class="meta">•</span>'):''}</td>`).join('')}</tr>`).reverse().join('');
   return `<p class="sub" style="margin-top:-6px">Manche ${st.log.length+1} · le plus petit total gagne.</p>
   <div class="glass" style="padding:8px 16px"><div class="list">${standings}</div></div>
+  ${wChart('skyjo', L, P, st)}
   ${st.log.length ? `<h2>Manches</h2><div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats">
     <thead><tr><th></th>${L.order.map(id=>`<th>${P.dot(id)}${P.nm(id)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
     <p class="hint" style="margin:8px 0">• a fini la manche · ×2 points doublés</p></div>` : ''}`;
@@ -2140,17 +2208,23 @@ function clickSky(el, a){
     const rounds=[...L.rounds]; rounds[F.i]={scores:{...F.scores}, closer:F.closer}; L.rounds=rounds; S.skyFix=null; saveLiveSoon('skyjo');
     toast('Manche '+(F.i+1)+' corrigée'); if(runSky(L).done){ finishGame('skyjo'); return true; } return true; }
   if(a==='sky-score'){ const id=el.dataset.id, L=S.live.skyjo; const cur=R0.scores[id];
-    const opts=[]; for(let v=-24; v<=144; v++) opts.push({v, t:v<0?'−'+(-v):String(v)});
+    /* v57 : seulement les totaux possibles. Paquet : 5 cartes −2, 10 cartes −1, 15 cartes 0, 10 de chaque de 1 à 12 ; une colonne de 3 identiques part.
+       Plus bas possible : colonnes (−2,−2,−1)(−2,−2,−1)(−2,−1,−1)(−1,−1,0) = −16. Plus haut : 4 colonnes (12,12,11) = 140. Avant : −24 à 144. */
+    const opts=[]; for(let v=SKY_MIN; v<=SKY_MAX; v++) opts.push({v, t:v<0?'−'+(-v):String(v)});
     wheel({who:pname(id,L.names[id]), whoId:id, title:'Points de la manche', meta:'Somme des cartes restantes, de −2 à 12 chacune. Une colonne de 3 cartes identiques ne compte pas.',
       opts, start: opts.findIndex(o=>o.v===(cur===undefined?0:cur)), onOk:o=>{ R0.scores={...R0.scores,[id]:o.v}; render(); },
       onClear:()=>{ const sc={...R0.scores}; delete sc[id]; R0.scores=sc; render(); }}); return true; }
   if(a==='sky-round'){ if(S.skyFix) return true; const L=S.live.skyjo, R=S.sky; if(!R.closer || !L.order.every(id=>R.scores[id]!==undefined)) return true;
-    L.rounds=[...(L.rounds||[]), {scores:{...R.scores}, closer:R.closer}]; S.sky={scores:{},closer:null}; saveLiveSoon('skyjo');
+    L.rounds=[...(L.rounds||[]), {scores:{...R.scores}, closer:R.closer}]; S.sky={scores:{},closer:null};
+    { const lr = runSky(L).log.slice(-1)[0], nmx = id => esc(pname(id, L.names[id]));
+      gUndoSet('skyjo', L.rounds.length, `Manche ${L.rounds.length} · ${nmx(R.closer)} a fini${lr && lr.dbl ? ' · <b>×2</b>' : ''}`); }
+    saveLiveSoon('skyjo');
     const st=runSky(L); if(st.done){ finishGame('skyjo'); return true; } window.scrollTo({top:0,behavior:'smooth'});
     const lr=st.log[st.log.length-1]; if(lr && lr.dbl) moment('×2', esc(pname(lr.closer,L.names[lr.closer]))+' doublé · '+lr.fin[lr.closer]+' pts'); return true; }
   if(a==='sky-undo'){ const L=S.live.skyjo; L.rounds=(L.rounds||[]).slice(0,-1); S.skyFix=null; saveLiveSoon('skyjo'); return true; }
   return false;
 }
+const SKY_MIN = -16, SKY_MAX = 140;
 defGame('skyjo', {
   name:'Skyjo', doc:'gsky', min:2, rounds:true, low:true, trend:{low:true, min:5},
   card: L => ({dice:[-2,5,12].map(v=>`<span class="card">${v}</span>`).join(''), hint:'Cartes de −2 à 12 · le plus petit total gagne',
@@ -2234,6 +2308,7 @@ function viewSB(){
   <div class="label">${done ? 'Partie terminée' : L.order.length>1 ? `Tour de ${nm(id)} · ${cur+1} sur ${L.order.length}` : 'Ton tour'}</div>
   <h1>Shut the <em>Box</em></h1>
   ${strip}
+  ${gUndoBar('shutbox', L.order.filter(x => sbT(L, x).done).length)}
   ${T ? `<div class="pnav glass" style="grid-template-columns:1fr"><div class="pcur">${av(id, pname(id, L.names[id]))}<div class="grow"><div class="name">${nm(id)}</div><div class="meta">${plural(T.closed.length,'tuile')} baissée${T.closed.length>1?'s':''}</div></div><div class="ptot"><span data-ck="sb:${id}" data-n="${sbLeft(T.closed)}">${sbLeft(T.closed)}</span><small>levé</small></div></div></div>` : ''}
   ${play}
   ${endControls('shutbox', done, 'Enregistrer la partie ?')}
@@ -2250,6 +2325,7 @@ function sbEndTurn(){
   const L = S.live.shutbox, cur = sbTurnOf(L); if(cur < 0) return;
   const id = L.order[cur], T = sbT(L, id), left = sbLeft(T.closed);
   L.turns = {...(L.turns||{}), [id]: {closed:[...T.closed], done:true}}; if(L.vd) L.vd = {vals:[0,0], roll:0, sel:[], one:false};
+  gUndoSet('shutbox', L.order.filter(x => sbT(L, x).done).length, `${esc(pname(id, L.names[id]))} · ${left ? 'reste <b>'+left+'</b>' : '<b>boîte fermée</b>'}`); S.gUndoSb = id;
   if(!left) moment('Boîte fermée !', esc(pname(id, L.names[id]))+' · 0 point', true);
   saveLiveSoon('shutbox');
   if(sbTurnOf(L) < 0) setTimeout(() => { if(S.live.shutbox===L) finishGame('shutbox'); }, left ? 300 : 900);
@@ -2307,8 +2383,12 @@ const sbSolo = g => (g.results||[]).length===1;
 /* Direct (spectateur) du Shut the Box : qui a joué, le tour en cours, ses tuiles et ses dés. */
 function watchSB(L, P){
   const cur = sbTurnOf(L), id = cur >= 0 ? L.order[cur] : null, T = id ? sbT(L, id) : null, V = L.virtual && L.vd;
-  const rows = L.order.map((x,i) => { const t = sbT(L, x), left = sbLeft(t.closed);
-    return `<div class="item${P.fl(x)}">${P.av(x)}<div class="grow"><div class="name">${P.nm(x)}${P.mine(x)?' <span class="hint">· toi</span>':''}</div><div class="meta">${t.done ? (left ? plural(t.closed.length,'tuile')+' baissée'+(t.closed.length>1?'s':'') : 'Boîte fermée') : i===cur ? 'Joue en ce moment' : 'Pas encore joué'}</div></div><div class="tok">${t.done || i===cur ? `<span data-ck="wsb:${x}" data-n="${left}">${left}</span><small>${t.done?'pts':'levé'}</small>` : '–'}</div></div>`; }).join('');
+  /* v58 : ceux qui ont joué d'abord, rangés par reste (le plus petit en tête), puis celui qui joue, puis ceux qui attendent. */
+  const sbv = x => { const t = sbT(L, x); return t.done ? sbLeft(t.closed) : null; };
+  const sbrk = gRanks('wsb', L.order, sbv, true, L.order.some(x => sbT(L, x).done));
+  const sbo = x => { const v = sbv(x), i = L.order.indexOf(x); return v!==null ? v : 1000 + i; };
+  const rows = [...L.order].sort((a,b) => sbo(a)-sbo(b)).map(x => { const i = L.order.indexOf(x), t = sbT(L, x), left = sbLeft(t.closed);
+    return `<div class="item${P.fl(x)}" data-flip="wsb:${x}">${sbrk(x)}${P.av(x)}<div class="grow"><div class="name">${P.nm(x)}${P.mine(x)?' <span class="hint">· toi</span>':''}</div><div class="meta">${t.done ? (left ? plural(t.closed.length,'tuile')+' baissée'+(t.closed.length>1?'s':'') : 'Boîte fermée') : i===cur ? 'Joue en ce moment' : 'Pas encore joué'}</div></div><div class="tok">${t.done || i===cur ? `<span data-ck="wsb:${x}" data-n="${left}">${left}</span><small>${t.done?'pts':'levé'}</small>` : '–'}</div></div>`; }).join('');
   return `<p class="sub" style="margin-top:-6px">${id ? `Tour de ${P.nm(id)}${L.order.length>1 ? ` · ${cur+1} sur ${L.order.length}` : ''}` : 'Partie terminée'} · le plus petit reste gagne.</p>
   <div class="glass" style="padding:8px 16px"><div class="list">${rows}</div></div>
   ${T ? `<div class="glass sb-box" style="margin-top:14px">${sbTiles(T.closed, {sel:V ? V.sel : [], lock:true, can:()=>false})}
@@ -2395,8 +2475,9 @@ function viewFK(){
   const L = S.live.farkle; if(!L) return viewSetup('farkle');
   const st = runFK(L), nm = id => esc(pname(id, L.names[id])), solo = L.order.length===1, id = st.done ? null : st.cur;
   const order = [...L.order].sort((a,b) => st.tot[b]-st.tot[a]);
+  const fkrk = gRanks('farkle', L.order, x => st.tot[x], false, (L.turns||[]).length>0);
   const standings = order.map(x => { const t = st.tot[x], w = Math.min(100, Math.round(t/FK_GOAL*100));
-    return `<div class="item">${av(x, pname(x, L.names[x]))}<div class="grow"><div class="name">${nm(x)}</div><div class="meta">${x===id ? (solo ? 'Tour '+(st.n[x]+1) : 'À toi de jouer') : st.done && st.winners.includes(x) && !solo ? 'Gagne la partie' : plural(st.n[x],'tour')}</div>
+    return `<div class="item" data-flip="f:${x}">${fkrk(x)}${av(x, pname(x, L.names[x]))}<div class="grow"><div class="name">${nm(x)}</div><div class="meta">${x===id ? (solo ? 'Tour '+(st.n[x]+1) : 'À toi de jouer') : st.done && st.winners.includes(x) && !solo ? 'Gagne la partie' : plural(st.n[x],'tour')}</div>
       <div class="bar"><i data-bk="fb:${x}" data-w="${w}" style="width:${w}%${barC(x)}"></i></div></div><div class="tok"><span data-ck="fk:${x}" data-n="${t}">${fkFmt(t)}</span><small>pts</small></div></div>`; }).join('');
   let play = '';
   if(id && L.virtual){
@@ -2415,17 +2496,32 @@ function viewFK(){
       <span class="hint">Choisis 0 pour un Farkle.</span></div></div>`;
   }
   const rows = (L.turns||[]).map((t,i) => ({...t, i})).slice(-6).reverse();
-  return `<button class="back" data-go="home">← Jeux</button>
+  const head = `<button class="back" data-go="home">← Jeux</button>
   <div class="label">${st.done ? 'Partie terminée' : st.last ? 'Dernier tour' : solo ? 'Objectif '+fkFmt(FK_GOAL) : 'Tour '+st.round+' · objectif '+fkFmt(FK_GOAL)}</div>
   <h1>Le <em>Farkle</em></h1>
   <p class="sub">${st.last ? 'Quelqu’un a passé 10 000 : chacun joue un dernier tour.' : solo ? 'Atteins 10 000 en un minimum de tours.' : 'Le premier à 10 000 déclenche le dernier tour.'}</p>
-  <div class="glass" style="padding:8px 16px"><div class="list">${standings}</div></div>
+  ${gUndoBar('farkle', (L.turns||[]).length)}
+  <div class="glass" style="padding:8px 16px"><div class="list">${standings}</div></div>`;
+  if(isLand() && play) return `${gLand(head + fkTable(L, nm, st), play)}
+  ${endControls('farkle', st.done, 'Enregistrer la partie ?')}`;
+  return `${head}
   ${play}
   ${rows.length ? `<h2>Tours</h2><div class="glass" style="padding:14px 18px"><div class="log">${rows.map(t=>`<div><b>${t.i+1}.</b> ${nm(t.p)} · ${t.f ? 'Farkle' : fkFmt(t.pts)+' pts'}</div>`).join('')}</div>
     <button class="link" data-a="fk-undo" id="fk-undo">Annuler le dernier tour</button></div>` : ''}
   ${endControls('farkle', st.done, 'Enregistrer la partie ?')}
   ${rulesFK(false)}`;
 }
+/* v58 : tableau complet (paysage) : une ligne par tour de table, une colonne par joueur, F = Farkle. */
+function fkTable(L, nm, st){ const n = L.order.length, T = L.turns||[]; if(!T.length) return '';
+  const R = []; T.forEach((t, i) => { const r = Math.floor(i/n); (R[r] = R[r] || {})[t.p] = t; });
+  return `<h2>Tours</h2><div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats land-tbl">
+    <thead><tr><th></th>${L.order.map(id => `<th>${dot(id)}${nm(id)}</th>`).join('')}</tr></thead><tbody>
+    ${R.map((r, i) => `<tr><td style="text-align:left" class="meta">T${i+1}</td>${L.order.map(id => { const t = r[id]; return `<td>${!t ? '' : t.f ? '<span class="meta">F</span>' : fkFmt(t.pts)}</td>`; }).join('')}</tr>`).join('')}
+    <tr class="tot"><td style="text-align:left">Total</td>${L.order.map(id => `<td>${fkFmt(st.tot[id])}</td>`).join('')}</tr></tbody></table>
+    <button class="link" data-a="fk-undo" id="fk-undo">Annuler le dernier tour</button></div>`; }
+/* v58 : courbe du Farkle : un point par tour de table (cumul de chaque joueur). */
+function fkLog(L){ const n = L.order.length, log = []; (L.turns||[]).forEach((t, i) => { const r = Math.floor(i/n); (log[r] = log[r] || {fin:{}}).fin[t.p] = (log[r].fin[t.p]||0) + t.pts; }); return {log}; }
+const fkAxis = v => v >= 1000 ? (v/1000).toLocaleString('fr-FR')+'k' : String(v);
 function fkAfter(){ const L = S.live.farkle; if(!L || !L.virtual || !document.getElementById('vd-slot')) return; const V = L.vd;
   vdMount(V.vals.map((v,i) => ({v: V.roll ? v : 0, held: V.aside[i] || V.sel[i]})), {label:'Mis de côté', onTap: fkTap, onThrow: d => fkRoll(d)}); }
 function fkTap(i){ const L = S.live.farkle, V = L && L.vd; if(!V || !V.roll || VDS.busy || V.aside[i]) return;
@@ -2444,6 +2540,7 @@ function fkRoll(dir){
 function fkEnd(pts, f){
   const L = S.live.farkle, st0 = runFK(L); if(st0.done) return;
   const p = st0.cur; L.turns = [...(L.turns||[]), {p, pts, ...(f?{f:true}:{})}]; if(L.vd) L.vd = fkFresh();
+  gUndoSet('farkle', L.turns.length, `${esc(pname(p, L.names[p]))} · ${f ? '<b>Farkle</b>' : '<b>'+fkFmt(pts)+'</b> pts'}`);
   const st = runFK(L);
   if(L.order.length>1 && L.endAt==null && st.tot[p] >= FK_GOAL){ L.endAt = L.turns.length + L.order.length - 1;
     moment(fkFmt(st.tot[p]), esc(pname(p, L.names[p]))+' passe 10 000 · dernier tour'); }
@@ -2494,12 +2591,14 @@ const fkSolo = g => (g.results||[]).length===1;
 function watchFK(L, P){
   const st = runFK(L), id = st.done ? null : st.cur, V = L.virtual && L.vd;
   const order = [...L.order].sort((a,b) => st.tot[b]-st.tot[a]);
+  const fkrk = gRanks('wfk', L.order, x => st.tot[x], false, (L.turns||[]).length>0);
   const rows = order.map(x => { const t = st.tot[x], w = Math.min(100, Math.round(t/FK_GOAL*100));
-    return `<div class="item${P.fl(x)}">${P.av(x)}<div class="grow"><div class="name">${P.nm(x)}${P.mine(x)?' <span class="hint">· toi</span>':''}</div><div class="meta">${x===id ? 'Joue en ce moment' : plural(st.n[x],'tour')}</div>
+    return `<div class="item${P.fl(x)}" data-flip="wf:${x}">${fkrk(x)}${P.av(x)}<div class="grow"><div class="name">${P.nm(x)}${P.mine(x)?' <span class="hint">· toi</span>':''}</div><div class="meta">${x===id ? 'Joue en ce moment' : plural(st.n[x],'tour')}</div>
       <div class="bar"><i data-bk="wfb:${x}" data-w="${w}" style="width:${w}%"></i></div></div><div class="tok"><span data-ck="wfk:${x}" data-n="${t}">${fkFmt(t)}</span><small>pts</small></div></div>`; }).join('');
   const last = (L.turns||[]).map((t,i)=>({...t,i})).slice(-5).reverse();
   return `<p class="sub" style="margin-top:-6px">${st.last ? 'Dernier tour : quelqu’un a passé 10 000.' : id ? `Tour de ${P.nm(id)} · objectif ${fkFmt(FK_GOAL)}` : 'Partie terminée'}</p>
   <div class="glass" style="padding:8px 16px"><div class="list">${rows}</div></div>
+  ${wChart('farkle', L, P, fkLog(L), {end:FK_GOAL, unit:'tour', fmt:fkAxis})}
   ${id && V && V.roll ? `<div class="glass" style="padding:14px 18px;margin-top:14px"><div class="label">Tour en cours · ${fkFmt(V.pts)} pts mis de côté</div>
     <div class="row" style="gap:8px;margin-top:10px">${V.vals.map((v,i)=>`<span style="opacity:${V.aside[i]||V.sel[i]?.4:1}">${dieFace(v)}</span>`).join('')}</div></div>` : ''}
   ${last.length ? `<h2>Tours</h2><div class="glass" style="padding:14px 18px"><div class="log">${last.map(t=>`<div><b>${t.i+1}.</b> ${P.nm(t.p)} · ${t.f ? 'Farkle' : fkFmt(t.pts)+' pts'}</div>`).join('')}</div></div>` : ''}`;
@@ -3202,7 +3301,21 @@ function runTar(L){
   const max = Math.max(...L.order.map(id => tot[id]));
   return {tot, takes, made, log, lead:max, winners: log.length ? L.order.filter(id => tot[id]===max) : []};
 }
-const tarReady = (R, n) => R.t && R.c!==null && R.b!==null && R.pts!==undefined && (n!==5 || R.p);
+/* v57 (Louis, 06/12) : ce qui devient impossible selon les bouts de l'attaque est grisé.
+   - Points : chaque bout vaut 4,5. Avec b bouts, l'attaque a au moins 4,5×b et au plus 91 − 4,5×(3−b) (arrondi large : 0–78, 4–82, 9–87, 13–91).
+   - Petit au bout : à l'attaque il faut le Petit, donc au moins 1 bout ; à la défense, elle doit l'avoir, donc 3 bouts à l'attaque est impossible.
+   - Chelem réussi : l'attaque fait tous les plis, donc la donne est réussie et elle a au moins 2 bouts (l'excuse peut rester en défense). */
+const tarMin = b => Math.floor(4.5*b), tarMax = b => 91 - Math.floor(4.5*(3-b));
+const tarPabOk = (v, b) => b===null || v===null || (v==='a' ? b>=1 : b<=2);
+const tarChOk = (v, R) => !(v===1 || v===2) || R.b===null || (R.b>=2 && (R.pts===undefined || R.pts >= TAR_NEED[R.b]));
+const tarPtsOk = R => R.pts===undefined || R.b===null || (R.pts >= tarMin(R.b) && R.pts <= tarMax(R.b));
+/* Après un changement : on retire ce qui ne tient plus (sans rien inventer à la place). */
+function tarFixUp(R){ const out = [];
+  if(!tarPtsOk(R)){ out.push('points'); R.pts = undefined; }
+  if(!tarPabOk(R.pab, R.b)){ out.push('petit au bout'); R.pab = null; }
+  if(!tarChOk(R.ch, R)){ out.push('chelem'); R.ch = 0; }
+  if(out.length) toast('Impossible avec '+plural(R.b,'bout')+' : '+out.join(', ')+' retiré'+(out.length>1?'s':'')+'.'); }
+const tarReady = (R, n) => R.t && R.c!==null && R.b!==null && R.pts!==undefined && (n!==5 || R.p) && tarPtsOk(R) && tarPabOk(R.pab, R.b) && tarChOk(R.ch, R);
 const rulesTar = open => `<details class="rules glass"${open?' open':''}><summary>Règles en bref</summary><ul>
   <li>Le <b>preneur</b> joue seul contre les autres (à 5, avec le joueur qui a le <b>roi appelé</b>). Il choisit son contrat : <b>Petite ×1, Garde ×2, Garde sans ×4, Garde contre ×6</b>.</li>
   <li>Les <b>bouts</b> (le 1, le 21 et l'excuse) fixent les points à faire : <b>56</b> sans bout, <b>51</b> avec 1, <b>41</b> avec 2, <b>36</b> avec 3. Il y a 91 points en tout.</li>
@@ -3215,11 +3328,13 @@ function viewTar(){
   if(S.tarFix && !(L.rounds||[])[S.tarFix.i]) S.tarFix = null;
   const st = runTar(L), n = L.order.length, nm = id => esc(pname(id, L.names[id])), F = S.tarFix, R = F || S.tar;
   const order = [...L.order].sort((a,b) => st.tot[b]-st.tot[a]);
+  const tarrk = gRanks('tarot', L.order, id => st.tot[id], false, st.log.length>0);
   const standings = order.map((id,i) => { const t = st.tot[id];
-    return `<div class="item">${av(id, pname(id, L.names[id]))}<div class="grow"><div class="name">${nm(id)}</div>
+    return `<div class="item" data-flip="t:${id}">${tarrk(id)}${av(id, pname(id, L.names[id]))}<div class="grow"><div class="name">${nm(id)}</div>
       <div class="meta">${[i===0 && st.log.length && st.winners.length===1 ? 'En tête' : '', st.takes[id] ? `${plural(st.takes[id],'prise')} · ${st.made[id]} réussie${st.made[id]>1?'s':''}` : ''].filter(Boolean).join(' · ')}</div></div>
       <div class="tok"><span data-ck="t:${id}" data-n="${t}">${t}</span><small>pts</small></div></div>`; }).join('');
-  const chips = (f, items, cls) => `<div class="chips${cls?' '+cls:''}">${items.map(([v, t]) => `<button class="chip${R[f]===v?' on':''}" data-a="tar-set" data-f="${f}" data-v="${v===null?'':v}" aria-pressed="${R[f]===v}">${t}</button>`).join('')}</div>`;
+  const chips = (f, items, cls, ok) => `<div class="chips${cls?' '+cls:''}">${items.map(([v, t]) => { const dis = ok && !ok(v) && R[f]!==v;
+    return `<button class="chip${R[f]===v?' on':''}" data-a="tar-set" data-f="${f}" data-v="${v===null?'':v}" aria-pressed="${R[f]===v}"${dis?' disabled':''}>${t}</button>`; }).join('')}</div>`;
   const pg = TAR_PGN[n] || TAR_PGN[4];
   const more = R.more || R.pab || R.pg || R.ch;
   let preview = '';
@@ -3227,31 +3342,34 @@ function viewTar(){
     const part = n===5 && R.p && R.p!==R.t;
     preview = `${C.n} ${x.made ? 'réussie' : 'chutée'}${x.diff ? ' de '+x.diff : ' pile'} · ${nm(R.t)} <b>${tarSign(x.d[R.t])}</b>${part ? ` · ${nm(R.p)} <b>${tarSign(x.d[R.p])}</b>` : ''} · ${n - (part?2:1) > 1 ? 'chaque défenseur' : 'la défense'} <b>${tarSign(-x.A)}</b>`; }
   const rows = st.log.map((x,i) => `<tr class="sky-row${F&&F.i===i?' on':''}" data-a="tar-fix" data-i="${i}"><td style="text-align:left" class="meta">D${i+1} ${TAR_C[x.r.c].s}</td>${L.order.map(id => `<td>${x.d[id]}${x.r.t===id ? ' <span class="meta">•</span>' : x.r.p===id ? ' <span class="meta">◦</span>' : ''}</td>`).join('')}</tr>`).reverse().join('');
-  return `<button class="back" data-go="home">← Jeux</button>
+  const head = `<button class="back" data-go="home">← Jeux</button>
   <div class="label">Donne ${st.log.length+1}</div>
   <h1>Le <em>Tarot</em></h1>
   <p class="sub">Le plus gros total gagne. Tu arrêtes quand vous voulez.</p>
-  <div class="glass" style="padding:8px 16px"><div class="list">${standings}</div></div>
-  <div class="glass" id="tar-form" style="padding:6px 18px 18px;margin-top:14px">
+  ${gUndoBar('tarot', (L.rounds||[]).length)}
+  <div class="glass" style="padding:8px 16px"><div class="list">${standings}</div></div>`;
+  const form = `<div class="glass" id="tar-form" style="padding:6px 18px 18px;margin-top:14px">
     ${F ? `<div class="field" style="margin-bottom:0"><span class="label">Correction · donne ${F.i+1}</span></div>` : ''}
     <div class="field"><span class="label">Qui prend ?</span>${chips('t', L.order.map(id => [id, dot(id)+nm(id)]))}</div>
     ${n===5 ? `<div class="field"><span class="label">Avec qui ?</span>${chips('p', [...L.order.filter(id => id!==R.t).map(id => [id, dot(id)+nm(id)]), ...(R.t ? [[R.t, 'Seul']] : [])])}<span class="hint">Celui qui a le roi appelé. « Seul » si le preneur s'est appelé lui-même.</span></div>` : ''}
     <div class="field"><span class="label">Contrat</span>${chips('c', TAR_C.map((c,i) => [i, c.n]))}</div>
-    <div class="field"><span class="label">Bouts de l'attaque</span>${chips('b', [0,1,2,3].map(v => [v, String(v)]))}${R.b!==null ? `<span class="hint">À faire : ${TAR_NEED[R.b]} points.</span>` : ''}</div>
+    <div class="field"><span class="label">Bouts de l'attaque</span>${chips('b', [0,1,2,3].map(v => [v, String(v)]))}${R.b!==null ? `<span class="hint">À faire : ${TAR_NEED[R.b]} points · possible de ${tarMin(R.b)} à ${tarMax(R.b)}.</span>` : ''}</div>
     <div class="field"><span class="label">Points de l'attaque</span><button class="pickbtn" data-a="tar-pts"><span>${R.pts===undefined ? 'Sur 91' : 'Défense : '+(91-R.pts)}</span><span class="c">${R.pts===undefined ? '–' : R.pts}</span></button></div>
-    ${more ? `<div class="field"><span class="label">Petit au bout</span>${chips('pab', [[null,'Non'],['a','Attaque'],['d','Défense']], 'sm')}</div>
+    ${more ? `<div class="field"><span class="label">Petit au bout</span>${chips('pab', [[null,'Non'],['a','Attaque'],['d','Défense']], 'sm', v => tarPabOk(v, R.b))}${R.b===0 ? '<span class="hint">Sans bout, l’attaque n’a pas le Petit.</span>' : R.b===3 ? '<span class="hint">Avec 3 bouts, la défense n’a pas le Petit.</span>' : ''}</div>
       <div class="field"><span class="label">Poignée</span>${chips('pg', [[0,'Non'],[1,'Simple'],[2,'Double'],[3,'Triple']], 'sm')}<span class="hint">${pg[0]}, ${pg[1]} ou ${pg[2]} atouts à ${n}. Elle va au camp qui gagne la donne.</span></div>
-      <div class="field"><span class="label">Chelem</span>${chips('ch', TAR_CHN.map((t,i) => [i, i ? t : 'Non']), 'sm')}</div>`
+      <div class="field"><span class="label">Chelem</span>${chips('ch', TAR_CHN.map((t,i) => [i, i ? t : 'Non']), 'sm', v => tarChOk(v, R))}</div>`
       : `<button class="link" data-a="tar-more" style="display:block;margin:0 0 14px">Petit au bout, poignée, chelem</button>`}
     ${preview ? `<p class="hint" style="font-size:13.5px;margin:4px 0 12px">${preview}</p>` : ''}
     ${F ? `<button class="btn block" data-a="tar-fix-ok" id="tar-fix-ok" ${tarReady(R, n)?'':'disabled'}>Enregistrer la correction</button>
     <button class="link" data-a="tar-fix-no" style="display:block;margin:12px auto 0">Annuler</button>`
     : `<button class="btn block" data-a="tar-round" id="tar-round" ${tarReady(R, n)?'':'disabled'}>Valider la donne</button>`}
-  </div>
-  ${st.log.length ? `<h2>Donnes</h2><div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats">
-    <thead><tr><th></th>${L.order.map(id => `<th>${dot(id)}${nm(id)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+  </div>`;
+  const totRow = `<tr class="tot"><td style="text-align:left">Total</td>${L.order.map(id => `<td>${st.tot[id]}</td>`).join('')}</tr>`;
+  const table = st.log.length ? `<h2>Donnes</h2><div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats${isLand()?' land-tbl':''}">
+    <thead><tr><th></th>${L.order.map(id => `<th>${dot(id)}${nm(id)}</th>`).join('')}</tr></thead><tbody>${rows}${isLand() ? totRow : ''}</tbody></table>
     <p class="hint" style="margin:8px 0">• preneur${n===5?' · ◦ appelé':''} · touche une donne pour la corriger</p>
-    <button class="link" data-a="tar-undo" id="tar-undo">Annuler la dernière donne</button></div>` : ''}
+    <button class="link" data-a="tar-undo" id="tar-undo">Annuler la dernière donne</button></div>` : '';
+  return `${isLand() ? gLand(head + table, form) : head + form + table}
   ${endControls('tarot', false, st.winners.length ? `Enregistrer la victoire de ${andList(st.winners.map(nm))} dans l'historique ?` : 'Enregistrer la partie ?')}
   ${rulesTar(false)}`;
 }
@@ -3264,15 +3382,19 @@ function clickTar(el, a){
     const v = raw==='' ? null : ['c','b','pg','ch'].includes(f) ? Number(raw) : raw;
     const oldT = R.t, toggles = ['t','p','c','b'].includes(f);
     R[f] = toggles && R[f]===v ? null : v;
+    if(f==='b' || f==='pab' || f==='ch') tarFixUp(R);
     /* Changement de preneur : « Seul » (p = ancien preneur) ou partenaire devenu preneur ne tiennent plus. */
     if(f==='t' && R.p && (R.p===oldT || R.p===R.t)) R.p = null;
     render(); return true; }
   if(a==='tar-more'){ R.more = true; render(); return true; }
-  if(a==='tar-pts'){ const opts = []; for(let v=0; v<=91; v++) opts.push({v, t:String(v), s:'déf. '+(91-v)});
-    wheel({who:'Attaque', title:'Points de l’attaque', meta:'Compte les plis du preneur (et de son partenaire à 5). La défense a le reste sur 91.',
-      opts, start: R.pts===undefined ? (R.b!==null ? TAR_NEED[R.b] : 46) : R.pts, onOk:o => { R.pts = o.v; render(); }, onClear:() => { R.pts = undefined; render(); }}); return true; }
+  if(a==='tar-pts'){ const opts = [], lo = R.b===null ? 0 : tarMin(R.b), hi = R.b===null ? 91 : tarMax(R.b);
+    for(let v=lo; v<=hi; v++) opts.push({v, t:String(v), s:'déf. '+(91-v)});
+    wheel({who:'Attaque', title:'Points de l’attaque', meta:'Compte les plis du preneur (et de son partenaire à 5). La défense a le reste sur 91.'+(R.b===null ? '' : ` Avec ${plural(R.b,'bout')} : de ${lo} à ${hi}.`),
+      opts, start: opts.findIndex(o => o.v===(R.pts===undefined ? (R.b!==null ? TAR_NEED[R.b] : 46) : R.pts)), onOk:o => { R.pts = o.v; tarFixUp(R); render(); }, onClear:() => { R.pts = undefined; render(); }}); return true; }
   if(a==='tar-round'){ if(S.tarFix || !tarReady(S.tar, n)) return true;
-    const r = tarClean(S.tar); L.rounds = [...(L.rounds||[]), r]; S.tar = tarNew(); saveLiveSoon('tarot');
+    const r = tarClean(S.tar); L.rounds = [...(L.rounds||[]), r]; S.tar = tarNew();
+    { const x0 = tarDonne(r, L.order); gUndoSet('tarot', L.rounds.length, `Donne ${L.rounds.length} · ${esc(pname(r.t, L.names[r.t]))} · ${TAR_C[r.c].n} ${x0.made ? 'réussie' : 'chutée'} <b>${tarSign(x0.d[r.t])}</b>`); }
+    saveLiveSoon('tarot');
     window.scrollTo({top:0, behavior:'smooth'});
     const x = tarDonne(r, L.order), who = esc(pname(r.t, L.names[r.t]));
     if(r.ch===1 || r.ch===2) moment('Chelem !', who, true);
@@ -3332,14 +3454,25 @@ function sheetTar(g, sh, ids, nmOf, head, el, title){
 }
 function watchTar(L, P){
   const st = runTar(L), order = [...L.order].sort((a,b) => st.tot[b]-st.tot[a]);
-  const standings = order.map((id,i) => `<div class="item${P.fl(id)}">${P.av(id)}<div class="grow"><div class="name">${P.nm(id)}${P.mine(id)?' <span class="hint">· toi</span>':''}</div>
+  const tarrk = gRanks('wtar', L.order, id => st.tot[id], false, st.log.length>0);
+  const standings = order.map((id,i) => `<div class="item${P.fl(id)}" data-flip="wt:${id}">${tarrk(id)}${P.av(id)}<div class="grow"><div class="name">${P.nm(id)}${P.mine(id)?' <span class="hint">· toi</span>':''}</div>
     <div class="meta">${[i===0 && st.log.length && st.winners.length===1 ? 'En tête' : '', st.takes[id] ? plural(st.takes[id],'prise') : ''].filter(Boolean).join(' · ')}</div></div><div class="tok"><span data-ck="wt:${id}" data-n="${st.tot[id]}">${st.tot[id]}</span><small>pts</small></div></div>`).join('');
   return `<p class="sub" style="margin-top:-6px">Donne ${st.log.length+1} · le plus gros total gagne.</p>
   <div class="glass" style="padding:8px 16px"><div class="list">${standings}</div></div>
+  ${wChart('tarot', L, P, st, {end:null, unit:'donne'})}
   ${st.log.length ? `<h2>Donnes</h2><div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats">
     <thead><tr><th></th>${L.order.map(id => `<th>${P.dot(id)}${P.nm(id)}</th>`).join('')}</tr></thead><tbody>${tarTable(L.order, st, P.nm, true)}</tbody></table>
     <p class="hint" style="margin:8px 0">${tarLegend(L.order.length)}</p></div>` : ''}`;
 }
+/* v58 : ce que fait « Annuler » de la barre du haut, jeu par jeu (même effet que le lien du bas). */
+const G_UNDO = {
+  '421': () => { const L = S.live['421']; L.rounds = (L.rounds||[]).slice(0,-1); saveLiveSoon('421'); },
+  skyjo: () => { const L = S.live.skyjo; L.rounds = (L.rounds||[]).slice(0,-1); S.skyFix = null; saveLiveSoon('skyjo'); },
+  farkle: () => { const L = S.live.farkle; L.turns = (L.turns||[]).slice(0,-1); if(L.endAt!=null && !L.order.some(id => runFK(L).tot[id] >= FK_GOAL)) delete L.endAt; if(L.vd) L.vd = fkFresh(); saveLiveSoon('farkle'); },
+  tarot: () => { const L = S.live.tarot; L.rounds = (L.rounds||[]).slice(0,-1); S.tarFix = null; saveLiveSoon('tarot'); },
+  shutbox: () => { const L = S.live.shutbox, id = S.gUndoSb; if(!L || !id || !sbT(L, id).done) return render();
+    L.turns = {...(L.turns||{}), [id]: {closed:[...sbT(L, id).closed], done:false}}; if(L.vd) L.vd = {vals:[0,0], roll:0, sel:[], one:false}; saveLiveSoon('shutbox'); }
+};
 defGame('tarot', {
   name:'Tarot', doc:'gtar', min:3, max:5, rounds:true, trend:{min:30},
   get manualEnd(){ return !!(S.live.tarot && (S.live.tarot.rounds||[]).length); },
@@ -3913,10 +4046,12 @@ function seasonBurst(o, se){ o = o || {}; if(se==='noel') return snowfall(o);
         c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(1, Math.max(.08, Math.abs(f))); c.fillStyle = p.col; c.fillRect(-p.r/2, -p.r, p.r, p.r*1.7); c.restore(); } }
     if(el < life) requestAnimationFrame(frame); else cv.remove(); };
   requestAnimationFrame(frame); }
-/* Accueil en saison : animation derrière les cartes. Noël : flocons · printemps : pétales · Pâques : quelques œufs qui
+/* En saison : animation derrière les cartes (toutes les pages depuis v59). Noël : flocons · printemps : pétales · Pâques : quelques œufs qui
    descendent doucement · été : lucioles (sombre) / étincelles (clair) · Halloween : chauves-souris qui traversent. */
 let snowRAF = 0, snowSeason = null;
-function homeSnow(){ const se = season(), on = S.view==='home' && se && !reduceMotion() && !document.hidden; let cv = document.getElementById('home-snow');
+/* v59 (Louis, 06/12) : l'animation de saison tourne sur toutes les pages, plus seulement sur l'accueil.
+   Le même canevas reste d'une page à l'autre (les flocons ne repartent pas de zéro quand on change d'écran). */
+function homeSnow(){ const se = season(), on = !!se && !reduceMotion() && !document.hidden; let cv = document.getElementById('home-snow');
   if(cv && (!on || snowSeason!==se)){ cancelAnimationFrame(snowRAF); cv.remove(); cv = null; }
   if(!on || cv) return; snowSeason = se;
   cv = document.createElement('canvas'); cv.id = 'home-snow'; cv.setAttribute('aria-hidden','true'); { const b = document.querySelector('.blobs'); if(b) b.after(cv); else document.body.prepend(cv); }
@@ -5042,9 +5177,31 @@ function watchLocalPid(d, p){
 const wavLocal = (d, p, cid, name) => { const lp = watchLocalPid(d, p), ph = lp && photoOf(lp);
   return ph ? `<div class="avatar" style="${photoStyle(ph, colHex(cid) || colorOf(lp))}">${initial(name)}</div>` : wav(cid, name); };
 const wdot = cid => `<span class="pdot" style="background:${colHex(cid)||'currentColor'}"></span>`;
+/* v54 : courbe du direct (Skyjo, Tarot). Tracée en entier à l'ouverture, puis seule la nouvelle manche se dessine quand elle arrive. */
+let wGrow = {key:null, n:0, at:0, full:false};
+function wChart(k, L, P, st, o){
+  const n = st.log.length; if(!n) return '';
+  const key = k+':'+(L.startedAt||''), now = Date.now();
+  if(wGrow.key!==key) wGrow = {key, n, at:now, full:true};
+  else if(n > wGrow.n) wGrow = {key, n, at:now, full:false};
+  else if(n < wGrow.n) wGrow = {key, n, at:0, full:false}; // manche corrigée/retirée : pas d'animation
+  return skyChart(L.order, st, P.nm, now - wGrow.at, {...(o||{}), col:P.col, grow:!wGrow.full});
+}
 const andList = a => a.length>1 ? a.slice(0,-1).join(', ')+' et '+a[a.length-1] : (a[0]||'');
-function watchSoon(k){ if(db || !GAMES[k] || !GAMES[k].watch) return; clearTimeout(wTimers[k]); wTimers[k] = setTimeout(()=>watchPush(k).catch(()=>{}), 700); }
-function watchSync(){ if(db) return; Object.keys(GAMES).forEach(k => { if(S.live[k] || watchMine()[k]) watchPush(k).catch(()=>{}); }); }
+/* v54 (scores qui ne bougeaient parfois plus chez le spectateur) : les envois d'un jeu passent dans une file.
+   Avant, deux envois pouvaient partir en même temps et arriver dans le désordre (l'ancien état écrasait le nouveau),
+   un envoi raté n'était jamais refait, et la fin de partie pouvait être écrasée par un envoi encore en route.
+   Maintenant : un envoi à la fois, toujours l'état le plus récent, nouvel essai 5 s après un échec, fin de partie dans la même file. */
+const wQ = {}, wQueued = {};
+function wEnqueue(k, fn){ const p = (wQ[k] || Promise.resolve()).then(fn); wQ[k] = p.catch(()=>{}); return p; }
+function watchRun(k){ clearTimeout(wTimers[k]); if(wQueued[k]) return; wQueued[k] = true;
+  wEnqueue(k, () => { wQueued[k] = false; return wTimeout(watchPush(k), 15000); })
+    .catch(() => { clearTimeout(wTimers[k]); wTimers[k] = setTimeout(() => { wTimers[k] = null; watchRun(k); }, 5000); }); }
+const wTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+function watchSoon(k){ if(db || !GAMES[k] || !GAMES[k].watch) return; clearTimeout(wTimers[k]); wTimers[k] = setTimeout(()=>{ wTimers[k] = null; watchRun(k); }, 700); }
+function watchSync(){ if(db) return; Object.keys(GAMES).forEach(k => { if(S.live[k] || watchMine()[k]) watchRun(k); }); }
+/* Téléphone verrouillé ou appli quittée juste après une saisie : on envoie tout de suite au lieu d'attendre le retour. */
+document.addEventListener('visibilitychange', () => { if(document.hidden && !db) Object.keys(wTimers).forEach(k => { if(wTimers[k]){ watchRun(k); } }); });
 function watchMeta(L){ const me = myUid(), ok = friendUids(), uids = {}, cols = {};
   L.order.forEach(p => { const pl = S.players[p]||{}; if(pl.uid) uids[p] = pl.uid; if(pl.color) cols[p] = pl.color; });
   return {uids, cols, viewers: [...new Set(Object.values(uids).filter(u => u!==me && ok.has(u)))]}; }
@@ -5069,9 +5226,9 @@ async function watchDone(k, L, g){
   if(db || !online() || !L || !GAMES[k].watch) return;
   const meta = watchMeta(L); if(!meta.viewers.length || !watchOn()) return;
   watchSetMine({...watchMine(), [k]:{at:Date.now(), done:true}}); clearTimeout(wTimers[k]);
-  try{ const {m, fs} = await fb();
-    await m.setDoc(m.doc(fs, 'watch', myUid()+'_'+k), watchDoc(k, L, meta, {status:'done', result:JSON.stringify({...g, cols:meta.cols}), updatedAt:m.serverTimestamp()}));
-  }catch(e){}
+  const doc = watchDoc(k, L, meta, {status:'done', result:JSON.stringify({...g, cols:meta.cols})});
+  const send = async () => { const {m, fs} = await fb(); await m.setDoc(m.doc(fs, 'watch', myUid()+'_'+k), {...doc, updatedAt:m.serverTimestamp()}); };
+  for(let i = 0; i < 3; i++){ try{ await wEnqueue(k, () => wTimeout(send(), 15000)); return; }catch(e){ await new Promise(r => setTimeout(r, 4000)); } }
 }
 const watchWith = d => { const me = myUid(); return 'Avec ' + andList(d.st.order.filter(p => (d.uids||{})[p]!==me).map(p => esc(d.st.names[p]||'Joueur'))); };
 async function watchCheck(force){
@@ -5098,13 +5255,16 @@ function watchInvite(d){
 }
 function watchOpen(id){
   const d = S.watchList.find(x=>x.id===id); S.watchSeen.add(id+':'+(d?d.st.startedAt:''));
-  S.watch = {id, d:d||null, gone:false, err:false}; go('watch'); watchPoll().then(watchLoop);
+  S.watch = {id, d:d||null, gone:false, err:false}; wyzPin = null; go('watch'); watchPoll().then(watchLoop);
 }
-function watchLoop(){ clearTimeout(wPollT); if(S.view!=='watch' || !S.watch) return;
-  wPollT = setTimeout(async () => { if(!document.hidden) await watchPoll(); watchLoop(); }, WATCH_POLL); }
+/* v54 : une lecture qui ne répond pas (réseau qui décroche, retour de veille sur iPhone) bloquait la boucle pour de bon :
+   plus aucune mise à jour. Chaque lecture a maintenant 10 s maximum, et une seule boucle tourne à la fois. */
+let wLoopId = 0;
+function watchLoop(){ clearTimeout(wPollT); if(S.view!=='watch' || !S.watch) return; const id = ++wLoopId;
+  wPollT = setTimeout(async () => { if(!document.hidden) await watchPoll(); if(id===wLoopId) watchLoop(); }, WATCH_POLL); }
 async function watchPoll(){
   const W = S.watch; if(!W) return;
-  try{ const {m, fs} = await fb(); const s = await m.getDoc(m.doc(fs, 'watch', W.id));
+  try{ const s = await wTimeout(fb().then(({m, fs}) => m.getDoc(m.doc(fs, 'watch', W.id))), 10000);
     if(S.watch!==W || S.view!=='watch') return;
     if(!s.exists()){ W.gone = true; W.err = false; render(); return; }
     const d = s.data();
@@ -5114,6 +5274,10 @@ async function watchPoll(){
     let st = null; try{ st = JSON.parse(d.state); }catch(e){}
     if(!st || !st.order){ W.gone = true; render(); return; }
     /* v29 : ce qui a changé depuis la dernière lecture clignote une fois chez le spectateur. */
+    /* v53 : rien n'a bougé depuis la dernière lecture → on ne redessine pas (sauf pour faire avancer « il y a X min »). */
+    const age0 = Date.now() - tsMs(d.updatedAt), ageKey = age0 > 120000 ? Math.round(age0/60000) : 0;
+    if(W.d && W.d.state===d.state && !W.err && W.ageKey===ageKey) return;
+    W.ageKey = ageKey;
     const prev = W.d && W.d.st; S.wflash = null;
     if(prev && prev.order && W.d.k===d.k){ const keys = watchDiff(d.k, prev, st); if(keys.size) S.wflash = {keys, at:Date.now()}; }
     W.d = {...d, st}; W.gone = false; W.err = false; render();
@@ -5131,7 +5295,7 @@ function viewWatch(){
   if(!W.d) return back + `<div class="label">En direct</div><h1>Un <em>instant</em>…</h1><p class="sub">${W.err ? 'Pas de connexion. On réessaie…' : 'Chargement de la partie.'}</p>`;
   const d = W.d, L = d.st, me = myUid(), cols = L.cols||{};
   const F = S.wflash && Date.now() - S.wflash.at < 1500 ? S.wflash.keys : null;
-  const P = {mine: p => (d.uids||{})[p]===me, nm: p => esc(L.names[p]||'Joueur'), av: p => wavLocal(d, p, cols[p], L.names[p]), dot: p => wdot(cols[p]),
+  const P = {mine: p => (d.uids||{})[p]===me, nm: p => esc(L.names[p]||'Joueur'), col: p => colHex(cols[p]), av: p => wavLocal(d, p, cols[p], L.names[p]), dot: p => wdot(cols[p]),
     fl: key => F && F.has(key) ? ' flash' : ''};
   const age = Date.now() - tsMs(d.updatedAt);
   return `${back}<div class="label"><span class="live-dot"></span>En direct · partie de ${esc(d.ownerName)}</div>
@@ -5263,7 +5427,7 @@ function render(){
   const v = S.view;
   /* Même vue redessinée (rafraîchissement du direct, saisie…) : on garde la position des tableaux qui défilent
      et de la page, pour ne pas revenir au début à chaque mise à jour. */
-  const keep = v===lastView ? [...$app.querySelectorAll('.sheet-wrap,.tbl-wrap')].map(el => [el.scrollLeft, el.scrollTop]) : null;
+  const keep = v===lastView ? [...$app.querySelectorAll('.sheet-wrap,.tbl-wrap,.pstrip')].map(el => [el.scrollLeft, el.scrollTop]) : null;
   const keepY = v===lastView && v==='watch' ? window.scrollY : null;
   const same = v===lastView;
   if(!same && lastView!==null) VT = {at:performance.now(), dir:vtDir(lastView, v)};
@@ -5273,7 +5437,7 @@ function render(){
     if(t < 300 && !reduceMotion()){ $app.dataset.vt = VT.dir; $app.style.setProperty('--vt-off', -Math.round(t)+'ms'); }
     else { delete $app.dataset.vt; VT = null; } }
   const tabv = v==='watch' ? 'home' : v==='result' ? (S.result && S.result.from==='history' ? 'history' : 'home') : GAMES[v] ? 'home' : SET_VIEWS.includes(v) ? (TAB_NAMES[S.setFrom] ? S.setFrom : 'players') : ['player','friends','friend'].includes(v) ? 'players' : v;
-  if(keep){ const els = $app.querySelectorAll('.sheet-wrap,.tbl-wrap');
+  if(keep){ const els = $app.querySelectorAll('.sheet-wrap,.tbl-wrap,.pstrip');
     if(els.length===keep.length) els.forEach((el,i) => { el.scrollLeft = keep[i][0]; el.scrollTop = keep[i][1]; });
     if(keepY!==null && Math.abs(window.scrollY-keepY)>1) window.scrollTo(0, keepY); }
   document.body.dataset.view = v;
@@ -5339,6 +5503,18 @@ function afterRender(same){
   $app.querySelectorAll('.chips.sgrp').forEach(el => { sgrpFade(el); el.addEventListener('scroll', () => sgrpFade(el), {passive:true}); });
   { const G = GAMES[S.view]; if(G && G.after) G.after(rm); }
   if(S.view==='watch') wyzAfter();
+  /* v55 : quand le classement change, les noms glissent vers leur nouvelle place au lieu de sauter. */
+  /* v58 : généralisé à tous les classements (data-flip="clé") : position mesurée par rapport à la liste, pour qu'un bandeau ajouté au-dessus ne fasse pas tout bouger. */
+  { const els = [...$app.querySelectorAll('[data-flip]')], now = {};
+    els.forEach(c => { const p = c.parentElement; now[c.dataset.flip] = [c.offsetLeft - p.offsetLeft, c.offsetTop - p.offsetTop]; });
+    const moved = same && !rm ? els.filter(c => { const o = wChipX[c.dataset.flip], q = now[c.dataset.flip]; return o && (o[0]!==q[0] || o[1]!==q[1]); }) : [];
+    if(moved.length){ moved.forEach(c => { const o = wChipX[c.dataset.flip], q = now[c.dataset.flip]; c.style.transition = 'none'; c.style.transform = `translate(${o[0]-q[0]}px,${o[1]-q[1]}px)`; c.style.position = 'relative'; c.style.zIndex = '1'; });
+      void $app.offsetWidth; moved.forEach(c => { c.style.transition = 'transform .45s cubic-bezier(.2,.8,.3,1)'; c.style.transform = ''; setTimeout(() => { c.style.zIndex = ''; }, 500); }); }
+    wChipX = now; }
+  /* v53 : la bande des noms garde sa position entre deux lectures ; elle ne se recentre que quand on change soi-même de joueur. */
+  if(S.view==='watch' && wyzChip){ wyzChip = false; const sg = $app.querySelector('.pstrip'), on = sg && sg.querySelector('.pchip.on');
+    if(on && sg.scrollWidth > sg.clientWidth){ const x = on.offsetLeft - sg.offsetLeft, w = on.offsetWidth;
+      if(x < sg.scrollLeft + 8 || x + w > sg.scrollLeft + sg.clientWidth - 8) sg.scrollLeft = Math.max(0, x - (sg.clientWidth - w)/2); } }
 }
 /* Moments forts : grande carte au centre ~1 s, sans bloquer les touchers. gold = petite salve de confettis en plus. */
 function moment(big, small, gold){
@@ -5401,6 +5577,7 @@ const CLICK_SEL = '[data-go],[data-a],[data-pick],[data-rm],[data-rm-yes],[data-
 $app.addEventListener('click', async e => {
   const el = e.target.closest(CLICK_SEL); if(!el) return;
   if(el.matches('[data-friend],[data-fra],[data-frx],[data-frlink],[data-frnew],[data-lkopen],[data-me],[data-bk],[data-share],[data-wshare],[data-frsend],[data-a=fr-rm]') && await frClick(el)) return;
+  if(el.dataset.a==='g-undo'){ const U = S.gUndo, f = U && G_UNDO[U.k]; S.gUndo = null; if(f) f(); else render(); return; }
   { const G = GAMES[S.view]; if(G && G.click && G.click(el, el.dataset.a)) return; }
   if(el.dataset.watch){ watchOpen(el.dataset.watch); return; }
   if(el.dataset.plj){ plJoin(el.dataset.plj); return; }
@@ -5444,11 +5621,10 @@ $app.addEventListener('click', async e => {
   else if(a==='egg-found'){ eggFound(); }
   else if(a==='shuf'){ S.shuf = {...(S.shuf||{}), [k]: !(S.shuf && S.shuf[k])}; render(); }
   else if(a==='vtoggle'){ S.virt = {...(S.virt||{}), [k]: !virtOn(k)}; render(); }
-  else if(a==='w-back'){ S.watch=null; clearTimeout(wPollT); go('home'); }
+  else if(a==='w-back'){ S.watch=null; wyzPin=null; clearTimeout(wPollT); go('home'); }
   else if(a==='wview'){ try{ localStorage.setItem('yz-wview', el.dataset.val); }catch(e){} wyzPin = null; render(); }
   else if(a==='wyz-p' || a==='wyz-prev' || a==='wyz-next'){ const W = S.watch, L = W && W.d && W.d.st; if(!L) return;
-    const n = L.order.length, f = L.order.map(p => filled(L.scores[p])), turn = wyzTurn(L, f), cur = wyzPin!==null ? wyzPin : Math.max(0, turn);
-    wyzGo(a==='wyz-p' ? Number(el.dataset.i) : (cur + (a==='wyz-next' ? 1 : -1) + n) % n, turn); }
+    if(a==='wyz-p'){ wyzGo(Number(el.dataset.i), wyzTurn(L, L.order.map(p => filled(L.scores[p])))); } else wyzStep(a==='wyz-next' ? 1 : -1); }
   else if(a==='res-again'){ replay(); }
   else if(a==='res-back'){ const f = S.result && S.result.from; S.result=null; go(f==='history'?'history':'home'); if(f==='watch') checkInbox(); }
   else if(a==='res-fix'){ reopenGame(); }
@@ -5539,7 +5715,7 @@ async function boot(){
   if(!d){ local.load(); S.ready=true; render(); try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
     if(S.acct.cache) fb().catch(()=>{});
     if(S.drive.on){ loadGis().catch(()=>{}); driveAuto(); }
-    document.addEventListener('visibilitychange', () => { if(!document.hidden){ driveAuto(); cloudSync(false); checkInbox(); flushSoon(); watchSync(); resyncAuto(); if(S.view==='watch') watchPoll(); else watchCheck(true); } });
+    document.addEventListener('visibilitychange', () => { if(!document.hidden){ driveAuto(); cloudSync(false); checkInbox(); flushSoon(); watchSync(); resyncAuto(); if(S.view==='watch') watchPoll().then(watchLoop); else watchCheck(true); } });
     addEventListener('online', () => { checkInbox(); flushSoon(); pubSoon(); watchSync(); watchCheck(true); driveAuto(); cloudSync(false); });
     setInterval(() => { if(!document.hidden && S.view!=='watch') watchCheck(true); }, 30000);
     return; }
@@ -5558,7 +5734,7 @@ boot();
 
 <script>
 /* Offline + updates. Updating only replaces the app files; game data lives in localStorage and is never touched. */
-window.APP_VERSION = '52';
+window.APP_VERSION = '59';
 if('serviceWorker' in navigator){
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if(reloading) return; reloading = true; location.reload(); });

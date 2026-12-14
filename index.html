@@ -883,7 +883,7 @@ function yzExtra(id){ const L = mineOf('yahtzee', id), ups = L.map(x=>x.r.up).fi
 function skyExtra(id){ const L = mineOf('skyjo', id); let won = 0, rounds = 0, d = 0, closed = 0, dbl = 0;
   L.forEach(({g, r}) => { closed += r.closed||0; dbl += r.doubled||0;
     const sh = g.sheet && g.sheet.rounds; if(!sh || !sh.length) return; d++;
-    const st = runSky({order:(g.results||[]).map(x=>x.id), rounds:sh});
+    const st = runSky({order:(g.results||[]).map(x=>x.id), rounds:sh, neg:g.sheet.neg});
     st.log.forEach(x => { if(!(id in x.fin)) return; rounds++; if(x.fin[id] === Math.min(...Object.values(x.fin))) won++; }); });
   return (rounds ? stile('Manches gagnées', won, `${pct(won/rounds)} des manches${detailNote(d, L.length)}`) : '')
     + (closed ? stile('Fermetures', pct((closed-dbl)/closed), `${closed-dbl} sur ${closed} sans être doublé`) : ''); }
@@ -1430,7 +1430,9 @@ function viewYahtzee(){
     if(cid==='yb' && ybDead(sc)) return `<td class="big na" aria-label="Yahtzee bonus impossible : Yahtzee barré">–</td>`;
     if(V && cid==='yb' && ybNow) return `<td class="big"><button class="vpot ybon${crossV?' on':''}" data-a="yb-go" aria-pressed="${!!crossV}" aria-label="${crossV ? 'Annuler le Yahtzee bonus' : 'Prendre le Yahtzee bonus en barrant une case'}">${has ? txt+' ' : ''}+100</button></td>`;
     if(V && crossV && !has && cid!=='yb') return `<td class="cell big vpick cross" data-vc="${cid}" tabindex="0" role="button" aria-label="${esc(name)}, barrer ${label}"><span class="vpot">0</span></td>`;
-    /* Sinon la ligne Yahtzee bonus reste corrigeable à la main (roue), même vide : un bonus oublié peut toujours être ajouté. */
+    /* v60 (Louis, 14/12) : en jeu virtuel, les scores viennent des dés. Une case remplie (et le Yahtzee bonus) ne se modifie plus à la main,
+       sinon on pouvait vider une case et relancer à l'infini. Une erreur se rattrape avec « Annuler » juste après. */
+    if(V && (has || cid==='yb')) return `<td class="big vdone${has&&v===0?' zero':''}${S.just===id+cid?' just':''}" aria-label="${esc(name)}, ${label} : ${has?txt:'vide'}">${has?txt:'–'}</td>`;
     if(V && !has && cid!=='yb') return cid in potV ? `<td class="cell big vpick${potV[cid]===bestV&&bestV>0?' best':''}" data-vc="${cid}" tabindex="0" role="button" aria-label="${esc(name)}, ${label} : ${potV[cid]}"><span class="vpot">${potV[cid]}</span></td>` : `<td class="big vlock">–</td>`;
     return `<td class="cell big${has?(v===0?' zero':''):' empty-c'}${S.just===id+cid?' just':''}" tabindex="0" role="button" data-p="${id}" data-c="${cid}" aria-label="${esc(name)}, ${label}">${has?txt:'–'}</td>`; };
   const row = c => `<tr class="${V?'':'rt'}" data-p="${id}" data-c="${c.id}"><td class="cat">${c.face ? `<span class="catrow">${dieMini(c.face)}<span>${c.label}<span class="hint">${c.hint}</span></span></span>` : `${c.label}<span class="hint">${c.hint}</span>`}</td>${cell(c.id, c.label, sc[c.id], sc[c.id])}</tr>`;
@@ -1471,7 +1473,7 @@ function viewYahtzee(){
       <tr class="total"><td class="cat">Total</td><td data-ck="yzt:${id}" data-n="${t.total}">${t.total}</td></tr>
     </tbody></table></div>
   ${land ? `</div><div class="yz-right">${yzTrayCard(V)}</div></div>` : ''}
-  <p class="note">${V ? 'Lance les dés, puis touche une case : le score s’inscrit tout seul. Yahtzee bonus : touche +100 puis barre une case. Touche une case déjà remplie pour la corriger.' : 'Touche une ligne pour noter le score. Après chaque nouveau score, on passe au joueur suivant. Glisse ou utilise les flèches pour corriger.'}</p>
+  <p class="note">${V ? 'Lance les dés, puis touche une case : le score s’inscrit tout seul. Yahtzee bonus : touche +100 puis barre une case. Une erreur ? Touche « Annuler » juste après.' : 'Touche une ligne pour noter le score. Après chaque nouveau score, on passe au joueur suivant. Glisse ou utilise les flèches pour corriger.'}</p>
   ${endControls('yahtzee', done, done?'Enregistrer cette partie dans l\'historique ?':'Toutes les cases ne sont pas remplies. Enregistrer quand même avec les scores actuels ?')}
   ${rulesYahtzee(false)}`;
 }
@@ -1481,7 +1483,9 @@ function yzMove(d, top){ S.yzCross = false; const L=S.live.yahtzee; if(!L) retur
 function yzTop(){ const el = document.querySelector('.pnav'); if(!el) return;
   const y = el.getBoundingClientRect().top + window.scrollY - 12; if(Math.abs(window.scrollY - y) > 4) window.scrollTo({top:Math.max(0,y), behavior:'smooth'}); }
 function openCell(pid, cid){
-  const L = S.live.yahtzee; const c = ALL.find(x=>x.id===cid); const cur = (L.scores[pid]||{})[cid];
+  const L = S.live.yahtzee; if(!L) return;
+  if(L.virtual){ toast('Jeu virtuel : le score vient des dés. Touche « Annuler » juste après une erreur.'); return; }
+  const c = ALL.find(x=>x.id===cid); const cur = (L.scores[pid]||{})[cid];
   if(cid==='yb' && ybDead(L.scores[pid])){ toast('Yahtzee barré : pas de Yahtzee bonus possible.'); return; }
   let opts, title = c ? c.label : 'Yahtzee bonus', meta, def = 0;
   if(cid==='yb'){ opts=[0,1,2,3,4].map(n=>({v:n,t:n?'+'+n*100:'0'})); meta='Un nouveau Yahtzee alors que la case Yahtzee est déjà à 50 rapporte 100.'; }
@@ -1713,6 +1717,7 @@ function yzCommit(cid){
   const sc = {...sc0, [cid]:v}; if(bonus) sc.yb = (sc0.yb||0) + 1;
   const c = ALL.find(x => x.id===cid);
   S.yzUndo = {pid, cid, prev:undefined, idx:L.order.indexOf(pid), label:c.label, txt:String(v)+(bonus?' · +100':''), vd:JSON.parse(JSON.stringify(V)), yb:sc0.yb};
+  L.vlast = {pid, cid, vd:JSON.parse(JSON.stringify(V)), yb:sc0.yb};
   L.scores = {...L.scores, [pid]:sc}; L.vd = vdFresh(5); S.just = pid+cid; saveLiveSoon('yahtzee'); setTimeout(()=>{S.just=null},400);
   const over = L.order.every(x => filled(L.scores[x]) === ALL.length);
   if(!over){ const after = totals(sc), nm = esc(pname(pid, L.names[pid]));
@@ -1773,7 +1778,7 @@ function clickYz(el, a){
   if(a==='yz-next'){ yzMove(1); return true; }
   if(a==='yz-undo'){ const U=S.yzUndo, L=S.live.yahtzee; if(!U||!L) return true; const sc={...(L.scores[U.pid]||{})};
     if(U.prev===undefined||U.prev===null) delete sc[U.cid]; else sc[U.cid]=U.prev;
-    if(U.vd){ if(U.yb===undefined) delete sc.yb; else sc.yb = U.yb; L.vd = U.vd; }
+    if(U.vd){ if(U.yb===undefined) delete sc.yb; else sc.yb = U.yb; L.vd = U.vd; delete L.vlast; }
     L.scores={...L.scores,[U.pid]:sc}; S.yzUndo=null; if(U.idx>=0 && U.idx!==S.yzp){ S.yzAnim = U.idx>S.yzp?'l':'r'; S.yzp=U.idx; }
     S.just=U.pid+U.cid; saveLiveSoon('yahtzee'); setTimeout(()=>{S.just=null},400); toast('Saisie annulée'); return true; }
   return false;
@@ -1789,6 +1794,10 @@ defGame('yahtzee', {
     pill: L ? `En cours · tour ${Math.min(13, Math.min(...L.order.map(id=>filled(L.scores[id])))+1)}` : ''}),
   setupNote:'', setupRules: () => rulesYahtzee(true),
   newLive: (order, names) => ({order, names, scores:{}, startedAt:Date.now()}),
+  /* v60 : jeu virtuel → « Corriger la dernière saisie » retire seulement la dernière case inscrite et rend ses dés (comme « Annuler »). */
+  reopen(L){ const U = L.virtual && L.vlast; if(!U) return; const sc = {...(L.scores[U.pid]||{})}; delete sc[U.cid];
+    if(U.yb===undefined) delete sc.yb; else sc.yb = U.yb; L.scores = {...L.scores, [U.pid]:sc}; L.vd = U.vd; delete L.vlast;
+    const i = L.order.indexOf(U.pid); if(i>=0) S.yzp = i; S.yzUndo = null; },
   summary: L => 'tour '+Math.min(13, Math.min(...L.order.map(id=>filled((L.scores||{})[id])))+1)+' sur 13',
   view: viewYahtzee, after: yzAfter,
   record(L){
@@ -2036,15 +2045,20 @@ defGame('421', {
    ===================================================================================== */
 /* ================= Skyjo ================= */
 const SKY_END = 100;
+const skyBonus = (order, sc, c) => c && sc[c] < 0 ? order.filter(id => id!==c && sc[id] < sc[c]) : [];
+/* Case d'une manche : • = a fini, ×2 = doublé (pénalité de celui qui ferme, ou bonus en négatif). */
+const skyTd = (r, id) => `${r.fin[id]}${r.closer===id ? (r.dbl ? ' <span class="meta">×2</span>' : ' <span class="meta">•</span>') : (r.bon||[]).includes(id) ? ' <span class="meta">×2</span>' : ''}`;
 function runSky(L){
   const tot = {}, closed = {}, doubled = {}, bestRound = {}; L.order.forEach(id=>{tot[id]=0;closed[id]=0;doubled[id]=0;bestRound[id]=null;});
   const log = [];
   for(const r of (L.rounds||[])){
     const fin = {...r.scores}; const c = r.closer; let dbl = false;
     if(c && fin[c] > 0 && L.order.some(id => id!==c && r.scores[id] <= r.scores[c])){ fin[c] = r.scores[c]*2; dbl = true; doubled[c]++; }
+    /* v60 (Louis, 14/12, règle maison) : celui qui ferme finit en négatif et un autre fait encore moins → celui-là double ses points (−2 → −4). */
+    const bon = L.neg ? skyBonus(L.order, r.scores, c) : []; /* L.neg : parties lancées depuis la v60 ; les anciennes gardent leurs scores. */ bon.forEach(id => { fin[id] = r.scores[id]*2; });
     if(c) closed[c]++;
     L.order.forEach(id => { tot[id] += fin[id]||0; if(bestRound[id]===null || r.scores[id] < bestRound[id]) bestRound[id] = r.scores[id]; });
-    log.push({raw:r.scores, fin, closer:c, dbl});
+    log.push({raw:r.scores, fin, closer:c, dbl, bon});
   }
   const done = log.length>0 && L.order.some(id => tot[id] >= SKY_END);
   const min = Math.min(...L.order.map(id=>tot[id]));
@@ -2056,6 +2070,7 @@ const rulesSky = (open) => `<details class="rules glass"${open?' open':''}><summ
   <li><b>Colonne de 3 cartes identiques</b> : tu la défausses, elle ne compte plus.</li>
   <li>Quand un joueur a retourné toutes ses cartes, chacun joue <b>un dernier tour</b>, puis on retourne tout et on additionne.</li>
   <li>Celui qui a fini la manche doit avoir le <b>score le plus bas, seul</b>. Sinon ses points de la manche sont <b>doublés</b>, s'ils sont positifs.</li>
+  <li>S'il finit <b>en négatif</b> et qu'un autre fait encore moins, c'est l'autre qui <b>double</b> ses points (−2 → −4).</li>
   <li>La partie s'arrête quand quelqu'un atteint <b>${SKY_END} points</b>. Le plus petit total gagne.</li></ul></details>`;
 function viewSky(){
   const L = S.live.skyjo;
@@ -2076,8 +2091,10 @@ function viewSky(){
   if(all && R.closer){ const c=R.closer, v=R.scores[c];
     const beaten = L.order.some(id => id!==c && R.scores[id] <= v);
     preview = v>0 && beaten ? `${nm(c)} n'a pas le plus petit score seul : ses ${v} points passent à ${v*2}.` : `${nm(c)} a le plus petit score seul : pas de pénalité.`;
-    if(v<=0 && beaten) preview = `${nm(c)} n'a pas le plus petit score, mais son score n'est pas positif : pas de doublement.`; }
-  const rows = st.log.map((r,i)=>`<tr class="sky-row${F&&F.i===i?' on':''}" data-a="sky-fix" data-i="${i}"><td style="text-align:left" class="meta">M${i+1}</td>${L.order.map(id=>`<td>${r.fin[id]}${r.closer===id?(r.dbl?' <span class="meta">×2</span>':' <span class="meta">•</span>'):''}</td>`).join('')}</tr>`).reverse().join('');
+    if(v<=0 && beaten) preview = `${nm(c)} n'a pas le plus petit score, mais son score n'est pas positif : pas de doublement.`;
+    const bon = L.neg ? skyBonus(L.order, R.scores, c) : [];
+    if(bon.length) preview = `${nm(c)} finit en négatif mais ${bon.map(nm).join(' et ')} fai${bon.length>1?'ont':'t'} moins : ${bon.map(id => String(R.scores[id]).replace('-','−')+' → '+String(R.scores[id]*2).replace('-','−')).join(', ')}.`; }
+  const rows = st.log.map((r,i)=>`<tr class="sky-row${F&&F.i===i?' on':''}" data-a="sky-fix" data-i="${i}"><td style="text-align:left" class="meta">M${i+1}</td>${L.order.map(id=>`<td>${skyTd(r, id)}</td>`).join('')}</tr>`).reverse().join('');
   const head = `<button class="back" data-go="home">← Jeux</button>
   <div class="label">${st.done ? 'Partie terminée' : 'Manche '+(st.log.length+1)}</div>
   <h1>Le <em>Skyjo</em></h1>
@@ -2089,7 +2106,7 @@ function viewSky(){
     <div class="field"><span class="label">Points de la manche</span><span class="hint">Additionne les cartes encore devant chaque joueur. Les colonnes de 3 cartes identiques ne comptent pas.</span>
       <div class="stack" style="gap:8px">${L.order.map(id=>`<button class="pickbtn" data-a="sky-score" data-id="${id}"><span>${dot(id)}${nm(id)}</span><span class="c">${R.scores[id]===undefined?'–':R.scores[id]}</span></button>`).join('')}</div></div>
     <div class="field"><span class="label">Qui a fini la manche ?</span><div class="chips">${L.order.map(id=>`<button class="chip${R.closer===id?' on':''}" data-closer="${id}">${dot(id)}${nm(id)}</button>`).join('')}</div>
-      <span class="hint">Celui qui a retourné toutes ses cartes en premier. S'il n'a pas le plus petit score seul, ses points positifs sont doublés.</span></div>
+      <span class="hint">Celui qui a retourné toutes ses cartes en premier. S'il n'a pas le plus petit score seul, ses points positifs sont doublés. S'il finit en négatif, celui qui fait moins double les siens.</span></div>
     ${preview ? `<p class="hint" style="font-size:13.5px;margin:4px 0 12px">${preview}</p>` : ''}
     ${F ? `<button class="btn block" data-a="sky-fix-ok" id="sky-fix-ok" ${all&&R.closer?'':'disabled'}>Enregistrer la correction</button>
     <button class="link" data-a="sky-fix-no" style="display:block;margin:12px auto 0">Annuler</button>`
@@ -2174,8 +2191,8 @@ function skyChart(ids, st, nmOf, el, o){
     <div class="sky-leg">${leg}</div><p class="hint" style="margin:4px 2px 0">Points cumulés, ${UNIT} après ${UNIT}.</p></div>`;
 }
 function sheetSky(g, sh, ids, nmOf, head, el, title){
-  const st = runSky({order:ids, rounds:sh.rounds||[]});
-  const rows = st.log.map((r,i)=>`<tr><td class="meta">M${i+1}</td>${ids.map(id=>`<td>${r.fin[id]}${r.closer===id?(r.dbl?' <span class="meta">×2</span>':' <span class="meta">•</span>'):''}</td>`).join('')}</tr>`).join('');
+  const st = runSky({order:ids, rounds:sh.rounds||[], neg:sh.neg});
+  const rows = st.log.map((r,i)=>`<tr><td class="meta">M${i+1}</td>${ids.map(id=>`<td>${skyTd(r, id)}</td>`).join('')}</tr>`).join('');
   return `${skyChart(ids, st, nmOf, el)}<h2>${title}</h2><div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats sheet-h${ids.length>3?' wide':''}">${head}<tbody>${rows}
     <tr class="sh-tot"><td><b>Total</b></td>${ids.map(id=>`<td><b>${st.tot[id]}</b></td>`).join('')}</tr></tbody></table>
     <p class="hint" style="margin:8px 0">• a fini la manche · ×2 points doublés</p></div>`;
@@ -2188,7 +2205,7 @@ function watchSky(L, P){
     return `<div class="item${P.fl(id)}" data-flip="ws:${id}">${skrk(id)}${P.av(id)}<div class="grow"><div class="name">${P.nm(id)}${P.mine(id)?' <span class="hint">· toi</span>':''}</div>
       <div class="meta">${i===0 && st.log.length ? 'En tête' : t>=SKY_END-20 ? 'Reste '+Math.max(0,SKY_END-t)+' avant '+SKY_END : ''}</div>
       <div class="bar"><i data-bk="wsb:${id}" data-w="${Math.max(0,Math.round(t/maxT*100))}" style="width:${Math.max(0,Math.round(t/maxT*100))}%"></i></div></div><div class="tok"><span data-ck="ws:${id}" data-n="${t}">${t}</span><small>pts</small></div></div>`; }).join('');
-  const rows = st.log.map((r,i)=>`<tr><td style="text-align:left" class="meta">M${i+1}</td>${L.order.map(id=>`<td>${r.fin[id]}${r.closer===id?(r.dbl?' <span class="meta">×2</span>':' <span class="meta">•</span>'):''}</td>`).join('')}</tr>`).reverse().join('');
+  const rows = st.log.map((r,i)=>`<tr><td style="text-align:left" class="meta">M${i+1}</td>${L.order.map(id=>`<td>${skyTd(r, id)}</td>`).join('')}</tr>`).reverse().join('');
   return `<p class="sub" style="margin-top:-6px">Manche ${st.log.length+1} · le plus petit total gagne.</p>
   <div class="glass" style="padding:8px 16px"><div class="list">${standings}</div></div>
   ${wChart('skyjo', L, P, st)}
@@ -2217,10 +2234,11 @@ function clickSky(el, a){
   if(a==='sky-round'){ if(S.skyFix) return true; const L=S.live.skyjo, R=S.sky; if(!R.closer || !L.order.every(id=>R.scores[id]!==undefined)) return true;
     L.rounds=[...(L.rounds||[]), {scores:{...R.scores}, closer:R.closer}]; S.sky={scores:{},closer:null};
     { const lr = runSky(L).log.slice(-1)[0], nmx = id => esc(pname(id, L.names[id]));
-      gUndoSet('skyjo', L.rounds.length, `Manche ${L.rounds.length} · ${nmx(R.closer)} a fini${lr && lr.dbl ? ' · <b>×2</b>' : ''}`); }
+      gUndoSet('skyjo', L.rounds.length, `Manche ${L.rounds.length} · ${nmx(R.closer)} a fini${lr && lr.dbl ? ' · <b>×2</b>' : ''}${lr && lr.bon && lr.bon.length ? ' · '+lr.bon.map(id => nmx(id)+' <b>×2</b>').join(' · ') : ''}`); }
     saveLiveSoon('skyjo');
     const st=runSky(L); if(st.done){ finishGame('skyjo'); return true; } window.scrollTo({top:0,behavior:'smooth'});
-    const lr=st.log[st.log.length-1]; if(lr && lr.dbl) moment('×2', esc(pname(lr.closer,L.names[lr.closer]))+' doublé · '+lr.fin[lr.closer]+' pts'); return true; }
+    const lr=st.log[st.log.length-1]; if(lr && lr.dbl) moment('×2', esc(pname(lr.closer,L.names[lr.closer]))+' doublé · '+lr.fin[lr.closer]+' pts');
+    else if(lr && lr.bon && lr.bon.length) moment('×2', lr.bon.map(id => esc(pname(id,L.names[id]))+' · '+lr.fin[id]+' pts').join(' · ')); return true; }
   if(a==='sky-undo'){ const L=S.live.skyjo; L.rounds=(L.rounds||[]).slice(0,-1); S.skyFix=null; saveLiveSoon('skyjo'); return true; }
   return false;
 }
@@ -2230,14 +2248,14 @@ defGame('skyjo', {
   card: L => ({dice:[-2,5,12].map(v=>`<span class="card">${v}</span>`).join(''), hint:'Cartes de −2 à 12 · le plus petit total gagne',
     pill: L ? `En cours · manche ${(L.rounds||[]).length+1}` : ''}),
   setupNote:' De 2 à 8 joueurs.', setupRules: () => rulesSky(true),
-  newLive: (order, names) => ({order, names, rounds:[], startedAt:Date.now()}),
+  newLive: (order, names) => ({order, names, rounds:[], neg:1, startedAt:Date.now()}),
   summary: L => { const r = runSky(L); const n = (L.rounds||[]).length; return n ? plural(n,'manche')+' · '+L.order.map(id=>r.tot[id]).join(' / ') : 'pas encore de manche'; },
   view: viewSky,
   resetUi(){ S.sky = {scores:{},closer:null}; S.skyFix = null; },
   reopen(L){ if((L.rounds||[]).length){ const r = L.rounds.pop(); S.sky = {scores:{...r.scores}, closer:r.closer}; } },
   record(L){ const st=runSky(L);
     const results = L.order.map(id=>({id, name:pname(id,L.names[id]), total:st.tot[id], closed:st.closed[id], doubled:st.doubled[id], bestRound:st.bestRound[id]}));
-    return {game:'skyjo', date:Date.now(), startedAt:L.startedAt, results, winners:st.winners, rounds:st.log.length, sheet:{rounds:JSON.parse(JSON.stringify(L.rounds||[]))}}; },
+    return {game:'skyjo', date:Date.now(), startedAt:L.startedAt, results, winners:st.winners, rounds:st.log.length, sheet:{rounds:JSON.parse(JSON.stringify(L.rounds||[])), ...(L.neg?{neg:1}:{})}}; },
   stats: statsS, statsView: statsSkyView,
   player: id => { const s = statsS(id); return psection('Skyjo', s.played, stile('Victoires', s.wins, pct(s.rate)) + stile('Parties', s.played) + stile('Moyenne', avgT('skyjo', id, s.avg), 'pts en fin de partie') + stile('Record', s.best ?? '–', 'total le plus bas') + stile('Plus belle manche', s.bestRound ?? '–', 'pts') + stile('Doublé', s.doubled, 'fois') + skyExtra(id), 'skyjo', id); },
   outcome: (g, id) => outcomePts(g, id, true),
@@ -5399,7 +5417,7 @@ function viewResult(){
   const {rows, head} = GAMES[k].result(g, nm);
   const when = new Date(g.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const extra = GAMES[k].extra ? GAMES[k].extra(g) : GAMES[k].rounds ? `${g.rounds||0} manches` : '';
-  const canFix = R.from==='end' && R.live && !S.live[k];
+  const canFix = R.from==='end' && R.live && !S.live[k] && !(k==='yahtzee' && R.live.virtual && !R.live.vlast);
   const spect = R.from==='watch';
   /* Révélation (v29) : du dernier au premier, le titre (le gagnant) en dernier. Délais négatifs = animation déjà commencée. */
   const el = Date.now() - (R.at0||0), n = rows.length, rvOn = revealMs(R) > 0 && el < revealMs(R) + 700 && !reduceMotion();
@@ -5734,7 +5752,7 @@ boot();
 
 <script>
 /* Offline + updates. Updating only replaces the app files; game data lives in localStorage and is never touched. */
-window.APP_VERSION = '59';
+window.APP_VERSION = '60';
 if('serviceWorker' in navigator){
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if(reloading) return; reloading = true; location.reload(); });

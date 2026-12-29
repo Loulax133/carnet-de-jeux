@@ -637,6 +637,26 @@ body.bj-on nav.tabs{display:none}
 #bj-tn>i{width:54px;height:96px;border:2.5px solid var(--ink);border-radius:12px;animation:bj-tr 2.2s infinite;margin-bottom:16px}@keyframes bj-tr{0%,20%{transform:none}60%,100%{transform:rotate(-90deg)}}
 .news{margin:0 -6px}.news-i{appearance:none;width:100%;border:0;background:none;color:var(--ink);font:400 15px var(--sans);text-align:left;display:flex;align-items:center;gap:14px;padding:12px 6px;border-bottom:1px solid var(--line)}.news-i:last-child{border-bottom:0}button.news-i{cursor:pointer}.news-i b{display:block;font:400 24px/1.1 var(--serif);margin-bottom:2px}.news-i .hint{font-size:13.5px}.news-i .dice{display:flex;gap:4px;flex:none}
 @media (prefers-reduced-motion:reduce){.bc.nw,.bc.fl,#bj-sh,#bj-tn>i{animation:none}#bj-goal i,.jt{transition:none}}
+/* v66 : choix des joueurs, page Joueurs, historique par mois */
+.p-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 2px;padding:14px 6px 8px;margin-top:10px}
+.p-grid>div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 2px 8px;cursor:pointer;-webkit-tap-highlight-color:transparent}.p-grid .avatar{width:60px;height:60px;font-size:30px;transition:transform .15s}.p-grid>div:active .avatar{transform:scale(.94)}
+.p-grid .n{max-width:100%;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p-grid .obadge{min-width:24px;height:24px;font-size:13px;line-height:24px}
+.pf.on::before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--ink)}
+.p-last,.p-fold{display:flex;align-items:center;gap:12px;padding:13px 16px;margin-top:10px;cursor:pointer}.p-last b,.p-fold b{display:block;font-weight:600}.p-last .hint,.p-fold .hint{display:block}.p-last .grow{min-width:0}.p-last .hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-stack{display:flex;flex:none}.p-stack .avatar{border:2px solid var(--bg);box-sizing:content-box;box-shadow:none!important}.p-stack .avatar+.avatar{margin-left:-11px}
+.p-fold .chev{transition:transform .2s}.p-fold .chev.op{transform:rotate(90deg)}.p-ago{white-space:nowrap;font-size:13px}
+.p-go{position:sticky;z-index:6;bottom:calc(86px + env(safe-area-inset-bottom,0px));margin:16px 0}.p-go .btn{box-shadow:0 8px 24px rgba(0,0,0,.18)}.p-go .btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p-go .btn:disabled{opacity:1;background:var(--chip-solid,#ececee);color:var(--mute);box-shadow:none}
+:root[data-theme="dark"] .p-go .btn:disabled{background:#26262a}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .p-go .btn:disabled{background:#26262a}}
+.h-m{display:flex;justify-content:space-between;align-items:baseline;margin:26px 2px 10px}.h-m span:first-child::first-letter{text-transform:uppercase}.h-m span:first-child{display:inline-block}.h-m .meta{font-family:var(--sans);font-size:13px}#hist .gcard+.gcard{margin-top:10px}
+@media (max-height:520px){.p-go{bottom:calc(66px + env(safe-area-inset-bottom,0px))}.p-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.p-grid .avatar,.p-fold .chev{transition:none}}
+/* v67 : soirée et rivalités */
+.ev-t .award:last-child:nth-child(odd){grid-column:1/-1}
+.ev-hero{background:var(--inv-bg);color:var(--inv-ink);border-radius:28px;padding:20px;display:flex;align-items:center;gap:18px;margin-top:14px}.ev-hero>div:last-child{min-width:0}.ev-hero .avatar.big{width:68px;height:68px;font-size:36px;box-shadow:0 0 0 3px var(--inv-bg),0 0 0 5.5px var(--gold)!important}.ev-hero .avatar.big:not([style*="background"]){background:var(--inv-ink);color:var(--inv-bg)}
+.ev-hero b{display:block;font:400 34px/1.05 var(--serif);margin-bottom:5px;overflow:hidden;text-overflow:ellipsis}.ev-hero span{opacity:.75;font-size:14px}
+.p-fold b em{font-style:italic}#hist .p-fold{margin:0 0 10px}#hist .gcard+.p-fold{margin-top:22px}#hist .p-fold b{font:400 21px/1.15 var(--serif)}
+.p-riv{display:flex;align-items:center;gap:11px;padding:12px 14px;margin-top:10px}.p-riv p{margin:0;flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.3}.p-riv .sc{font:400 27px/1 var(--serif);white-space:nowrap}.p-riv .sc u{text-decoration:none;color:var(--gold-ink)}
+.p-riv.rv{animation:rv-in .4s cubic-bezier(.2,.8,.3,1) backwards}@media (prefers-reduced-motion:reduce){.p-riv.rv{animation:none}}
 </style>
 
 <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -848,32 +868,149 @@ function homeAlert(){
   return '';
 }
 
+/* =====================================================================================
+   Soirée et rivalités (v67, Louis 29/12). Tout est calculé à partir des parties, rien n'est enregistré.
+   Soirée = au moins 2 parties à plusieurs le même soir (jusqu'à 6 h du matin), avec des joueurs en commun.
+   Classement par adversaires battus : chaque jeu pèse pareil. GAMES[k].duel(g, r) : plus petit = mieux classé.
+   ===================================================================================== */
+const EV_KINDS = ['yahtzee','skyjo','farkle','tarot','playlist']; /* jeux à points : « À un cheveu » a un sens */
+const evNight = t => { const d = new Date(t - 6*36e5); return d.getFullYear()*1e4 + d.getMonth()*100 + d.getDate(); };
+const isMulti = g => known(g) && (g.results||[]).length>1;
+/* Toutes les soirées : id de partie → liste des parties de sa soirée, dans l'ordre. */
+function evenings(){
+  const by = {}, out = new Map(); S.games.filter(isMulti).forEach(g => { (by[evNight(g.date)] = by[evNight(g.date)] || []).push(g); });
+  Object.values(by).forEach(l => { if(l.length<2) return; l.sort((a,b) => a.date-b.date); const grp = [];
+    l.forEach(g => { const ids = g.results.map(r => r.id), hit = grp.filter(x => ids.some(i => x.ids.has(i))), m = {ids:new Set(ids), gs:[g]};
+      hit.forEach(x => { x.ids.forEach(i => m.ids.add(i)); m.gs.push(...x.gs); grp.splice(grp.indexOf(x), 1); }); grp.push(m); });
+    grp.filter(x => x.gs.length>1).forEach(x => { x.gs.sort((a,b) => a.date-b.date); x.gs.forEach(g => out.set(g.id, x.gs)); }); });
+  return out; }
+function evData(gs){
+  const P = {}, firsts = gs.map(g => { const f = GAMES[kindOf(g)].duel, v = g.results.map(r => ({r, d:f(g, r)})), m = Math.min(...v.map(x => x.d));
+    v.forEach(x => { const p = P[x.r.id] || (P[x.r.id] = {id:x.r.id, name:x.r.name, b:0, mx:0, w:0}); p.b += v.filter(y => y.d>x.d).length; p.mx += v.length-1; if(x.d===m) p.w++; });
+    const top = v.filter(x => x.d===m); return top.length===1 ? top[0].r.id : null; });
+  const rows = Object.values(P).sort((a,b) => b.b-a.b || b.w-a.w || a.mx-b.mx), eq = (a, b) => a.b===b.b && a.w===b.w, win = rows.filter(x => eq(x, rows[0]));
+  const T = {}; let st = null, c = 0; firsts.forEach((id, i) => { c = id && id===firsts[i-1] ? c+1 : 1; if(id && c>1 && (!st || c>st.n)) st = {id, n:c}; }); T.fire = st;
+  const last = rows[rows.length-1]; if(rows.length>2 && last.b<rows[rows.length-2].b && last.mx===Math.max(...rows.map(x => x.mx))) T.last = last;
+  gs.forEach((g, i) => { if(!EV_KINDS.includes(kindOf(g)) || !firsts[i]) return; const f = GAMES[kindOf(g)].duel, o = [...g.results].sort((a,b) => f(g,a)-f(g,b)), p = Math.abs(o[0].total-o[1].total), q = p/Math.max(1, Math.abs(o[0].total));
+    if(p && q<=.08 && (!T.hair || q<T.hair.q)) T.hair = {q, p, id:o[1].id, by:o[0].id, g}; });
+  return {rows, win, firsts, T, gs}; }
+const deN = n => (/^[aeiouyàâäéèêëîïôöû]/i.test(n) ? 'd’' : 'de ') + n;
+const evN = id => { const p = S.players[id]; return p ? gName(id, p).n : lastName(id); };
+const evHour = t => { const d = new Date(t); return d.getHours()+' h '+String(d.getMinutes()).padStart(2,'0'); };
+const evTitle = D => D.win.length>1 ? `La soirée <em>${esc(andList(D.win.map(x => deN(evN(x.id)))))}</em>` : `La soirée <em>${esc(deN(evN(D.win[0].id)))}</em>`;
+function viewEvening(){
+  const E = S.ev || {}, gs = evenings().get(E.id), back = {result:'Résultat', history:'Parties'}[E.from] || 'Jeux', B = `<button class="back" data-a="ev-back">← ${back}</button>`;
+  if(!gs) return B + `<div class="glass empty"><div class="serif">Plus de soirée ici</div><p>Il faut au moins deux parties à plusieurs le même soir.</p></div>`;
+  const D = evData(gs), a = gs[0], z = gs[gs.length-1], W = D.win[0], T = D.T, nm = id => esc(evN(id)), bat = n => plural(n,'adversaire')+' battu'+(n>1?'s':'');
+  const tl = [T.fire && ['En feu', nm(T.fire.id), `${T.fire.n} victoires de suite`], T.last && ['Lanterne rouge', nm(T.last.id), T.last.b ? `${bat(T.last.b)}, à charge de revanche` : 'Aucun adversaire battu, à charge de revanche'], T.hair && ['À un cheveu', nm(T.hair.id), `${plural(T.hair.p,'point')} derrière ${nm(T.hair.by)} · ${GAMES[kindOf(T.hair.g)].name}`]].filter(Boolean);
+  return `${B}<div class="label">${new Date(a.date-6*36e5).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div><h1>${evTitle(D)}</h1>
+  <p class="sub">${gs.length} parties, de ${evHour(a.startedAt && a.date-a.startedAt<6*36e5 ? a.startedAt : a.date)} à ${evHour(z.date)}.</p>
+  ${D.win.length===1 ? `<div class="ev-hero">${av(W.id, evN(W.id), 'big')}<div><b>${nm(W.id)}</b><span>${plural(W.w,'victoire')} · ${W.b} battu${W.b>1?'s':''} sur ${W.mx}</span></div></div>` : ''}
+  ${pCard(D.rows.map(x => `<div class="item"><span class="duel-rk">${1+D.rows.filter(y => y.b>x.b || (y.b===x.b && y.w>x.w)).length}</span>${av(x.id, evN(x.id))}<div class="grow"><div class="name">${nm(x.id)}</div><div class="bar"><i style="width:${Math.round(x.b/x.mx*100)}%${barC(x.id)}"></i></div></div><div class="tok">${x.b}<small>/ ${x.mx}</small></div></div>`).join(''))}
+  ${tl.length ? `<h2>Les titres du <em>soir</em></h2><div class="podium ev-t">${tl.map(t => `<div class="award glass"><div class="label">${t[0]}</div><div class="big">${t[1]}</div><div class="meta">${t[2]}</div></div>`).join('')}</div>` : ''}
+  <h2>Les parties</h2>${pCard(gs.map((g, i) => { const w = D.firsts[i], h = GAMES[kindOf(g)].name+' · '+evHour(g.date); return `<div class="item tap" role="button" tabindex="0" data-game="${g.id}">${w ? av(w, evN(w)) : '<div class="avatar" style="background:var(--chip);color:var(--ink)">=</div>'}<div class="grow"><div class="name">${w ? nm(w)+' en tête' : 'Ex æquo'}</div><div class="meta">${h}</div></div><span class="chev" aria-hidden="true">›</span></div>`; }).join(''))}
+  <p class="note">Le classement compte les adversaires battus à chaque partie : tous les jeux pèsent pareil.</p>`; }
+const evCard = (g, n, from, t) => `<div class="glass p-fold tap" role="button" tabindex="0" data-a="ev-open" data-id="${g.id}" data-from="${from}"><span class="grow"><b>${t}</b><span class="hint">${n} parties ce soir-là</span></span><span class="chev" aria-hidden="true">›</span></div>`;
+
+/* Rivalités : une seule ligne, sur le duel le plus serré, à partir de RIV_MIN parties ensemble (tous jeux). */
+const RIV_MIN = 5;
+function rivals(ids, skip){ const P = []; ids.forEach((a, i) => ids.slice(i+1).forEach(b => P.push({a, b, x:0, y:0, n:0})));
+  S.games.forEach(g => { if(g.id===skip || !isMulti(g)) return; const f = GAMES[kindOf(g)].duel, v = {}; g.results.forEach(r => { v[r.id] = f(g, r); });
+    P.forEach(p => { if(!(p.a in v) || !(p.b in v)) return; p.n++; if(v[p.a]<v[p.b]) p.x++; else if(v[p.a]>v[p.b]) p.y++; }); });
+  return P.filter(p => p.n>=RIV_MIN).sort((p, q) => Math.abs(p.x-p.y)-Math.abs(q.x-q.y) || q.n-p.n); }
+const rivLine = (p, t, cls) => { const s = (n, o) => n>o ? `<u>${n}</u>` : n; return `<div class="glass p-riv${cls||''}">${av(p.a, evN(p.a), 'sm')}<p>${t}</p><span class="sc num">${s(p.x, p.y)} – ${s(p.y, p.x)}</span>${av(p.b, evN(p.b), 'sm')}</div>`; };
+function rivBefore(ids){ const p = rivals(ids)[0]; if(!p) return ''; const d = p.x-p.y, h = esc(evN(d>=0 ? p.a : p.b)), l = esc(evN(d>=0 ? p.b : p.a)), n = Math.abs(d);
+  return rivLine(p, !n ? `${h} et ${l} sont à égalité. Ce soir, ça se joue.` : n===1 ? `${l} peut revenir à hauteur ${deN(h)}.` : n>=5 ? `${l} a une revanche à prendre sur ${h}.` : `${h} mène contre ${l}.`); }
+/* Après la partie : d'abord un duel qui bascule, sinon le plus serré. */
+function rivAfter(g, cls){ if(!isMulti(g)) return ''; const f = GAMES[kindOf(g)].duel, v = {}; g.results.forEach(r => { v[r.id] = f(g, r); });
+  const L = rivals(g.results.map(r => r.id)).filter(p => v[p.a]!==v[p.b]).map(p => { const aw = v[p.a]<v[p.b]; return {p, w:aw ? p.a : p.b, l:aw ? p.b : p.a, d:aw ? p.x-p.y : p.y-p.x}; });
+  const c = L.find(x => x.d===1) || L.find(x => x.d===0) || L[0]; if(!c) return ''; const w = esc(evN(c.w)), l = esc(evN(c.l));
+  return rivLine(c.p, c.d===1 ? `${w} passe devant ${l} !` : c.d===0 ? `${w} revient à égalité avec ${l}.` : c.d>0 ? `${w} creuse l’écart sur ${l}.` : `${w} se rapproche ${deN(l)}.`, cls); }
+
+/* =====================================================================================
+   Liste des joueurs (v66, Louis 29/12 : une vingtaine de personnes). La bande = les BANDE habitués, les autres sont repliés.
+   habit(k) : comme homeOrder(), chaque partie des 90 derniers jours compte, moitié moins tous les 30 jours ; le jeu lancé compte triple.
+   Jusqu'à BANDE_ALL joueurs, tout le monde est affiché sans repli. p.hid = joueur rangé : hors des listes et des filtres,
+   ses parties et ses stats restent ; on le retrouve en le cherchant, et il revient tout seul s'il rejoue.
+   Un seul champ (#pq) pour chercher ou ajouter. Pendant la frappe, render() ne touche que #pq-low (sinon le clavier se ferme).
+   ===================================================================================== */
+const BANDE = 8, BANDE_ALL = 10;
+const qNorm = x => String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function habit(k){
+  const now = Date.now(), H = {}; const h = id => H[id] || (H[id] = {w:0, n:0, nk:0, at:0});
+  S.games.forEach(g => { if(!known(g)) return; const same = k && kindOf(g)===k, age = Math.max(0, (now-(g.date||0))/864e5);
+    (g.results||[]).forEach(r => { const x = h(r.id); x.n++; if(same) x.nk++; x.at = Math.max(x.at, g.date||0); if(age<=HOME_DAYS) x.w += Math.pow(.5, age/HOME_HALF)*(same?3:1); }); });
+  return id => H[id] || {w:0, n:0, nk:0, at:0};
+}
+function bande(k){
+  const h = habit(k), all = sortedPlayers(), vis = all.filter(([,p]) => !p.hid), hid = all.filter(([,p]) => p.hid);
+  const ord = [...vis].sort((a,b) => h(b[0]).w-h(a[0]).w || h(b[0]).n-h(a[0]).n || a[1].name.localeCompare(b[1].name,'fr'));
+  const top = vis.length<=BANDE_ALL ? ord : ord.slice(0, BANDE), t = new Set(top.map(x => x[0]));
+  return {h, all, top, rest:vis.filter(x => !t.has(x[0])), hid}; }
+const gName = (id, p) => { const sh = guestShort(id, p.name), m = sh && GUEST_RE.exec(p.name); return sh ? {n:sh, inv: m ? `Invité de ${m[2]} · ` : 'Invité · '} : {n:p.name, inv:''}; };
+function agoTxt(t){ if(!t) return ''; const d0 = x => { const d = new Date(x); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); }, n = Math.round((d0(Date.now())-d0(t))/864e5), d = new Date(t);
+  if(n<=0) return 'aujourd’hui'; if(n===1) return 'hier'; if(n<7) return d.toLocaleDateString('fr-FR',{weekday:'long'}); if(n<14) return `il y a ${n} jours`; if(n<60) return `il y a ${Math.floor(n/7)} sem.`;
+  return d.toLocaleDateString('fr-FR', d.getFullYear()===new Date().getFullYear() ? {month:'long'} : {month:'short', year:'numeric'}); }
+/* Ligne d'un joueur : à cocher (k) ou à ouvrir (page Joueurs). */
+function pRow(id, p, B, k, king){
+  const x = B.h(id), g = gName(id, p), i = k ? [...S.pick[k]].indexOf(id) : -1;
+  const meta = `${k ? '' : tagOf(p)}${p.hid ? 'Rangé · ' : ''}${g.inv}${k && x.nk ? `${plural(x.nk,'partie')} de ${GAMES[k].name}` : x.n ? plural(x.n,'partie') : 'Pas encore de partie'}`;
+  return k ? `<div class="item tap" role="button" tabindex="0" data-pick="${id}" data-k="${k}" aria-pressed="${i>=0}">${pFace(id, p, i)}<div class="grow"><div class="name">${esc(g.n)}</div><div class="meta">${meta}</div></div></div>`
+    : `<div class="item tap" role="button" tabindex="0" data-player="${id}">${crowned(av(id,p.name), id===king)}<div class="grow"><div class="name">${esc(g.n)}</div><div class="meta">${meta}</div></div><span class="meta p-ago">${agoTxt(x.at)}</span><span class="chev" aria-hidden="true">›</span></div>`; }
+const pFace = (id, p, i) => `<span class="crowned pf${i<0?'':' on'}">${photoOf(id) ? av(id, p.name) : `<div class="avatar" style="${i<0?'background:var(--chip);color:var(--ink)':avStyle(id)}">${initial(p.name)}</div>`}${i<0?'':`<span class="obadge">${i+1}</span>`}</span>`;
+const pCard = html => `<div class="glass" style="padding:4px 16px;margin-top:10px"><div class="list">${html}</div></div>`;
+const pField = (k, n) => `<input type="text" id="pq" ${k ? `data-k="${k}"` : ''} value="${esc(S.pq||'')}" placeholder="${n ? 'Chercher ou ajouter un joueur' : 'Ajouter un joueur'}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Chercher ou ajouter un joueur">`;
+function pFind(k, B, king){
+  const q = qNorm(S.pq), hits = B.all.filter(([id,p]) => { const n = qNorm(p.name); return n.startsWith(q) || n.split(/[\s(-]+/).some(w => w.startsWith(q)); })
+    .sort((a,b) => B.h(b[0]).w-B.h(a[0]).w || B.h(b[0]).n-B.h(a[0]).n);
+  const same = B.all.some(([,p]) => qNorm(p.name)===q), nm = S.pq.trim();
+  return (hits.length ? pCard(hits.map(([id,p]) => pRow(id, p, B, k, king)).join('')) : '')
+    + (same ? '' : pCard(`<div class="item tap" role="button" tabindex="0" data-a="pq-add"${k ? ` data-k="${k}"` : ''}><div class="avatar" style="background:var(--chip);color:var(--ink);font-family:var(--sans);font-size:24px">+</div><div class="grow"><div class="name">Ajouter ${esc(nm)}</div><div class="meta">Nouveau joueur</div></div></div>`)); }
+const pN = (n, a, b) => { const s = n>1 ? 's' : ''; return `${n} ${a}${s} ${b}${s}`; };
+const pFold = (key, title, sub, html) => { const on = !!(S.pfold||{})[key]; return `<div class="glass p-fold tap" role="button" tabindex="0" data-a="p-fold" data-key="${key}" aria-expanded="${on}"><span class="grow"><b>${title}</b><span class="hint">${sub}</span></span><span class="chev${on?' op':''}" aria-hidden="true">›</span></div>${on ? pCard(html) : ''}`; };
+/* Dernière équipe : la dernière partie de ce jeu, sinon de n'importe quel jeu, si tout le monde est encore dans la liste. */
+function lastTeam(k){ const G = GAMES[k]; if(G.max===1) return null;
+  const ok = g => { const n = (g.results||[]).length; return known(g) && n>1 && n>=G.min && (!G.max || n<=G.max) && g.results.every(r => S.players[r.id]); };
+  const L = S.games.filter(ok).sort((a,b) => b.date-a.date), g = L.find(g => kindOf(g)===k) || L[0]; return g ? g.results.map(r => r.id) : null; }
+/* Le contenu qui change pendant la recherche. */
+function pLow(k){
+  const B = bande(k);
+  if(k){ const sel = S.pick[k]; if(qNorm(S.pq)) return pFind(k, B);
+    const t = new Set(B.top.map(x => x[0])), more = [...sel].filter(id => !t.has(id) && S.players[id]).map(id => [id, S.players[id]]), last = sel.size ? null : lastTeam(k);
+    return `${last ? `<div class="glass p-last tap" role="button" tabindex="0" data-a="p-last" data-k="${k}"><span class="p-stack">${last.slice(0,5).map(id => av(id, S.players[id].name, 'sm')).join('')}</span><span class="grow"><b>Comme la dernière fois</b><span class="hint">${last.map(id => esc(gName(id, S.players[id]).n)).join(', ')}</span></span></div>` : ''}
+      <div class="glass p-grid">${[...B.top, ...more].map(([id,p]) => { const i = [...sel].indexOf(id); return `<div role="button" tabindex="0" data-pick="${id}" data-k="${k}" aria-pressed="${i>=0}">${pFace(id, p, i)}<span class="n">${esc(gName(id,p).n)}</span></div>`; }).join('')}</div>
+      ${sel.size>1 ? rivBefore([...sel].filter(id => S.players[id])) : ''}
+      ${B.rest.length ? pFold('setup', pN(B.rest.length,'autre','joueur'), 'Vus moins souvent', B.rest.map(([id,p]) => pRow(id, p, B, k)).join('')) : ''}`; }
+  const king = bestPlayer(); if(qNorm(S.pq)) return pFind(null, B, king); if(!B.all.length) return '';
+  const rows = l => l.map(([id,p]) => pRow(id, p, B, null, king)).join('');
+  return `${B.rest.length ? `<h2>La bande</h2>` : ''}${B.top.length ? pCard(rows(B.top)) : ''}
+    ${B.rest.length ? pFold('list', pN(B.rest.length,'autre','joueur'), 'Vus moins souvent', rows(B.rest)) : ''}
+    ${B.hid.length ? pFold('hid', pN(B.hid.length,'joueur','rangé'), 'Hors des listes, leurs stats restent', rows(B.hid)) : ''}
+    <p class="note">La couronne va au meilleur taux de victoire tous jeux confondus, à partir de 3 parties à plusieurs. Les parties en solo ne comptent pas.</p>`; }
+/* Frappe en cours : on ne redessine que la partie basse. */
+function pqLive(){ const i = document.activeElement, low = document.getElementById('pq-low'); if(!i || i.id!=='pq' || !low) return false; low.innerHTML = pLow(i.dataset.k||null); pqBar(i.dataset.k); return true; }
+const pqClear = () => { S.pq = ''; const i = document.activeElement; if(i && i.id==='pq') i.blur(); };
+async function pqAdd(k){ const n = (S.pq||'').trim().slice(0,24); if(!n) return;
+  const old = Object.entries(S.players).find(([,p]) => qNorm(p.name)===qNorm(n));
+  if(old){ if(k && !S.pick[k].has(old[0])) pqPick(k, old[0]); else toast(old[1].name+' est déjà dans la liste.'); pqClear(); render(); return; }
+  pqClear(); const had = new Set(Object.keys(S.players));
+  try{ await store.addPlayer(n); const id = Object.keys(S.players).find(x => !had.has(x)); if(k && id) pqPick(k, id); else toast(n+' ajouté'); render(); }catch(err){ toast("Impossible d'ajouter "+n+'. Réessaie.'); } }
+const pqPick = (k, id) => { if(GAMES[k].max===1) S.pick[k] = new Set([id]); else S.pick[k].add(id); };
+
 /* ================= setup (shared) ================= */
+function startBtn(k){ const G = GAMES[k], sel = S.pick[k], over = G.max && sel.size>G.max, ok = sel.size>=G.min && !over && (!G.needsNet || navigator.onLine);
+  const nm = [...sel].filter(id => S.players[id]).map(id => gName(id, S.players[id]).n).join(', ');
+  return `<button class="btn block" data-a="start" data-k="${k}" id="start-${k}" ${ok?'':'disabled'}><span>${over ? G.max+' joueurs au maximum' : !sel.size ? 'Choisis qui joue' : sel.size<G.min ? `Encore ${plural(G.min-sel.size,'joueur')}` : G.needsNet && !navigator.onLine ? 'Il faut du réseau' : `Lancer${G.max===1 ? '' : ' à '+sel.size} · ${esc(nm)}`}</span></button>`; }
+const pqBar = k => { const b = k && document.getElementById('p-go'); if(b) b.innerHTML = startBtn(k); };
 function viewSetup(k){
-  const ps = sortedPlayers(); const sel = S.pick[k]; const G = GAMES[k];
-  const back = `<button class="back" data-go="home">← Jeux</button>`;
-  if(!ps.length) return `${back}
-    <div class="label">${G.name} · nouvelle partie</div><h1>On <em>joue</em> ?</h1>
-    <p class="sub">Commence par ajouter les joueurs de ta bande.</p>
-    <div class="glass empty"><div class="serif">Aucun joueur pour l'instant</div><p>Chaque joueur ajouté garde ses stats d'une partie à l'autre.</p>
-    <button class="btn" data-go="players">Ajouter des joueurs</button></div>`;
-  /* v52 : habitués en haut. Tri par parties de ce jeu, puis par parties tous jeux (utile pour un jeu jamais joué), puis alphabétique.
-     L'ordre ne bouge pas quand on sélectionne (on touche dans l'ordre du tour). */
-  const nk = {}, na = {}; S.games.forEach(g => { const same = kindOf(g)===k; (g.results||[]).forEach(r => { na[r.id] = (na[r.id]||0) + 1; if(same) nk[r.id] = (nk[r.id]||0) + 1; }); });
-  const cnt = id => nk[id]||0;
-  ps.sort((a,b) => cnt(b[0]) - cnt(a[0]) || (na[b[0]]||0) - (na[a[0]]||0) || a[1].name.localeCompare(b[1].name,'fr'));
-  const gname = (id, p) => { const sh = guestShort(id, p.name), m = sh && GUEST_RE.exec(p.name); return sh ? {n:sh, inv: m ? `Invité de ${m[2]} · ` : 'Invité · '} : {n:p.name, inv:''}; };
-  const over = G.max && sel.size > G.max, ok = sel.size >= G.min && !over && (!G.needsNet || navigator.onLine);
-  return `${back}
-    <div class="label">${G.name} · nouvelle partie</div><h1>Qui <em>joue</em> ce soir ?</h1>
-    <p class="sub">${G.setupSub || `Sélectionne les joueurs dans l'ordre du tour.${G.setupNote||''}`}</p>
-    <div class="glass" style="padding:8px 16px"><div class="list">${ps.map(([id,p])=>{
-      const order = [...sel].indexOf(id);
-      return `<div class="item" role="button" tabindex="0" data-pick="${id}" data-k="${k}" style="cursor:pointer"><span class="crowned">${photoOf(id) ? av(id,p.name) : `<div class="avatar" style="${order<0?'background:var(--chip);color:var(--ink)':avStyle(id)}">${initial(p.name)}</div>`}${order<0?'':`<span class="obadge">${order+1}</span>`}</span><div class="grow"><div class="name">${esc(gname(id,p).n)}</div><div class="meta">${gname(id,p).inv}${plural(cnt(id),'partie')} de ${G.name}</div></div><span class="meta">${order<0?'':'Sélectionné'}</span></div>`;}).join('')}</div></div>
+  const n = Object.keys(S.players).length, G = GAMES[k];
+  return `<button class="back" data-go="home">← Jeux</button>
+    <div class="label">${G.name} · nouvelle partie</div><h1>${n ? 'Qui <em>joue</em> ce soir ?' : 'On <em>joue</em> ?'}</h1>
+    <p class="sub">${!n ? 'Ajoute les joueurs de ta bande. Chacun garde ses stats d’une partie à l’autre.' : G.setupSub || `Touche les visages dans l'ordre du tour.${G.setupNote||''}`}</p>
+    ${n ? '' : pField(k, 0)}<div id="pq-low">${n || qNorm(S.pq) ? pLow(k) : ''}</div>${n ? `<div style="margin-top:12px">${pField(k, n)}</div>` : ''}
     ${G.virtual ? virtToggle(k) : ''}
     ${G.setupExtra ? G.setupExtra() : ''}
-    <div style="margin-top:18px"><button class="btn block" data-a="start" data-k="${k}" id="start-${k}" ${ok?'':'disabled'}>${over ? G.max+' joueurs au maximum' : 'Lancer la partie'+(sel.size && G.max!==1 ? ' à '+sel.size : '')}</button></div>
-    <p class="note">Il manque quelqu'un ? <button class="link" data-go="players">Ajoute-le</button></p>
+    ${n ? `<div id="p-go" class="p-go">${startBtn(k)}</div>` : ''}
     ${G.setupRules()}`;
 }
 
@@ -1409,6 +1546,60 @@ const VD3 = (() => {
 const r6 = () => { try{ const a = new Uint32Array(1); crypto.getRandomValues(a); return 1 + a[0] % 6; }catch(e){ return 1 + (Math.random()*6|0); } };
 /* Option décochée par défaut à chaque nouvelle partie (Louis, 27/10) : choix en mémoire seulement, remis à zéro au lancement. */
 const virtOn = k => !!(S.virt && S.virt[k]);
+/* =====================================================================================
+   Sons (v68, validés par Louis à l'oreille le 29/12). Fabriqués par le code, aucun fichier : marchent hors ligne.
+   Coupés au départ (yz-snd), bouton dans les Réglages. Web Audio, exprès : muet quand l'iPhone est en silencieux.
+   Session « ambient » : la musique déjà en cours (Playlist) continue. TAKES prises par son, jamais deux fois la même de suite.
+   snd(nom) ne fait rien si les sons sont coupés et ne bloque jamais le jeu.
+   ===================================================================================== */
+const SND_KEY = 'yz-snd', SND_SEC = {dice:1.5, keep:.5, card:.5, trick:.9, chip:.6, tick:.5, win:2.2, trophy:2.6};
+const SND = (() => {
+const R=(a,b)=>a+Math.random()*(b-a),PK={};
+/* bruit rose, un peu granuleux : plus proche du papier et du feutre que le bruit blanc */
+const pink=c=>{if(!PK.b){const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let p=0,q=0,w=0,g=1,k=0;for(let i=0;i<n;i++){const x=Math.random()*2-1;p=.997*p+x*.03;q=.96*q+x*.1;w=.57*w+x*.4;if(--k<0){g=R(.35,1);k=R(40,260)|0}d[i]=(p+q+w)*.9*g}PK.b=b}return PK.b};
+function rub(c,o,t,d,f1,f2,q,g,type){const s=c.createBufferSource(),b=c.createBiquadFilter(),a=c.createGain();s.buffer=pink(c);s.playbackRate.value=R(.85,1.2);b.type=type||'bandpass';b.Q.value=q;b.frequency.setValueAtTime(f1*R(.9,1.1),t);b.frequency.linearRampToValueAtTime(f2*R(.9,1.1),t+d);
+ a.gain.setValueAtTime(0,t);const n=7;for(let i=1;i<=n;i++)a.gain.linearRampToValueAtTime(i===n?0:g*Math.sin(Math.PI*Math.pow(i/n,.7))*R(.6,1.1),t+d*i/n);s.connect(b);b.connect(a);a.connect(o);s.start(t,R(0,1.2));s.stop(t+d+.02)}
+/* choc d'un objet : une poignée de résonances pas tout à fait justes, qui s'éteignent chacune à leur vitesse */
+function hit(c,o,t,m,g,sz){const k=sz||R(.93,1.07);m.forEach(([f,d,a])=>{const s=c.createOscillator(),e=c.createGain(),ff=f*k*R(.985,1.015),dd=d*R(.75,1.25);s.frequency.setValueAtTime(ff*1.012,t);s.frequency.linearRampToValueAtTime(ff,t+dd);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g*a*R(.7,1.15),t+.0016);e.gain.setTargetAtTime(0,t+.0016,dd/3.2);s.connect(e);e.connect(o);s.start(t);s.stop(t+dd*2.2)})}
+const DIE=[[1320,.03,.34],[2090,.022,.3],[3260,.016,.2],[4700,.01,.1]],WOOD=[[165,.07,.55],[290,.05,.35],[515,.03,.16]],CLAY=[[1090,.05,.26],[1780,.06,.3],[2870,.045,.2],[4230,.03,.1],[5900,.018,.05]];
+const die=(c,o,t,g,sz)=>{hit(c,o,t,DIE,g*.8,sz);hit(c,o,t,WOOD,g*.75);rub(c,o,t,.018,2400,1500,.6,g*.9)};
+/* lame de boîte à musique : attaque douce, une deuxième voix légèrement désaccordée */
+const lame=(c,o,t,f,g,d)=>{const u=t+R(0,.014),h=g*R(.82,1.05);[-1,1].forEach(z=>hit(c,o,u,[[f*(1+z*.0014),d,.5],[f*2.005,d*.45,.1],[f*5.42,d*.09,.09]],h,1));hit(c,o,u,[[210,.04,.18]],h);rub(c,o,u,.02,1900,1200,.7,h*.28)};
+const S3={dice:(c,o,t)=>{for(let n=0;n<5;n++){const sz=R(.86,1.16);let x=t+R(0,.11),gap=R(.1,.17),g=R(.5,.72);while(gap>.016&&g>.03){die(c,o,x,g,sz);x+=gap*R(.75,1.2);gap*=R(.62,.8);g*=R(.6,.8)}}rub(c,o,t+.12,.5,900,450,.5,.09)},
+ keep:(c,o,t)=>{const z=R(.92,1.08);die(c,o,t,.5,z);die(c,o,t+R(.05,.075),.17,z);rub(c,o,t+.03,.09,1100,600,.5,.12)},
+ card:(c,o,t)=>{rub(c,o,t,R(.1,.14),3400,1700,.5,.55);const x=t+R(.1,.125);hit(c,o,x,[[125,.05,.6],[230,.035,.3]],.6);rub(c,o,x,.025,2600,1300,.5,.6);rub(c,o,x+.02,.07,900,400,.5,.13)},
+ trick:(c,o,t)=>{let x=t;for(let i=0;i<4;i++){rub(c,o,x,R(.09,.15),R(2600,3600),R(1200,1900),.5,R(.26,.42));x+=R(.045,.085)}x+=.07;[.5,.32].forEach(g=>{hit(c,o,x,[[140,.05,.6],[260,.03,.3]],g);rub(c,o,x,.022,2800,1500,.5,g);x+=R(.09,.12)})},
+ chip:(c,o,t)=>{let x=t,g=.6;for(let i=0;i<3;i++){hit(c,o,x,CLAY,g,R(.9,1.1));hit(c,o,x,[[190,.04,.4]],g*.7);rub(c,o,x,.014,3600,2400,.7,g*.5);x+=R(.045,.1);g*=R(.5,.72)}},
+ tick:(c,o,t)=>{rub(c,o,t,.055,3000,2100,.9,.42);rub(c,o,t+R(.065,.08),.1,2200,3700,.9,.5);hit(c,o,t+.004,[[240,.03,.3],[610,.02,.14]],.4)},
+ win:(c,o,t)=>[523.25,659.25,783.99,1046.5].forEach((f,i)=>lame(c,o,t+i*.115+(i===3?.03:0),f,.42+i*.04,.75+i*.12)),
+ trophy:(c,o,t)=>{lame(c,o,t,783.99,.4,.9);lame(c,o,t+.15,1174.66,.4,1);lame(c,o,t+.33,1567.98,.42,1.3);lame(c,o,t+.335,783.99,.18,1.2)}};
+/* petite pièce : réverbe courte et mate, coupe des aigus trop nets, très léger grain de saturation */
+const ROOM={win:[.9,.3],trophy:[1.2,.36],dice:[.32,.2]},LEVEL={dice:.85,keep:.6,card:.6,trick:.6,chip:.62,tick:.5,win:.62,trophy:.6};
+function room(c,n){const [d,wet]=ROOM[n]||[.24,.17],i=c.createGain(),lp=c.createBiquadFilter(),sh=c.createWaveShaper(),cv=c.createConvolver(),w=c.createGain(),L=c.sampleRate*d|0,b=c.createBuffer(2,L,c.sampleRate);
+ for(let k=0;k<2;k++){const x=b.getChannelData(k);let p=0;for(let j=0;j<L;j++){const a=.25+.6*j/L;p=p*a+(Math.random()*2-1)*(1-a);x[j]=p*Math.pow(1-j/L,3.2)*(j<c.sampleRate*.004?0:1)}}
+ cv.buffer=b;const cu=new Float32Array(1025);for(let j=0;j<1025;j++){const x=j/512-1;cu[j]=Math.tanh(1.5*x+.06*x*x)/Math.tanh(1.5)}sh.curve=cu;lp.type='lowpass';lp.frequency.value={card:5000,trick:5000,tick:5200}[n]||6800;lp.Q.value=.4;w.gain.value=wet*3;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=75;i.connect(sh);sh.connect(hp);hp.connect(lp);lp.connect(c.destination);lp.connect(cv);cv.connect(w);w.connect(c.destination);return i}
+
+const TAKES = 3, bufs = {}, last = {}; let ac = null, out = null, making = null;
+const AC = window.AudioContext || window.webkitAudioContext, OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+async function make(n){ const c = new OC(2, Math.ceil(44100*SND_SEC[n]), 44100); S3[n](c, room(c, n), .02);
+  const b = await new Promise((ok, ko) => { c.oncomplete = e => ok(e.renderedBuffer); const p = c.startRendering(); if(p && p.then) p.then(ok, ko); });
+  let m = 0; const ch = [b.getChannelData(0), b.getChannelData(1)]; ch.forEach(d => { for(let i=0; i<d.length; i++) m = Math.max(m, Math.abs(d[i])); });
+  const g = LEVEL[n]/(m||1), N = b.length, f = 2200; ch.forEach(d => { for(let i=0; i<N; i++) d[i] *= g*(i>N-f ? (N-i)/f : 1); }); return b; }
+const prep = () => making || (making = (async () => { for(let k=0; k<TAKES; k++) for(const n in S3) (bufs[n] = bufs[n]||[]).push(await make(n)); })().catch(e => { making = null; console.error(e); }));
+const on = () => !!lsGet(SND_KEY) && !!AC && !!OC;
+/* À appeler dans un geste : c'est la seule façon d'ouvrir le son sur iPhone. */
+function wake(){ if(!on()) return; try{ if(navigator.audioSession) navigator.audioSession.type = 'ambient'; }catch(e){}
+  if(!ac){ ac = new AC(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); prep(); } if(ac.state!=='running') ac.resume().catch(() => {}); }
+function play(n, wait){ if(!on() || !ac || ac.state!=='running' || document.hidden) return; const l = bufs[n]; if(!l || !l.length) return;
+  let k = Math.random()*l.length|0; if(l.length>1 && k===last[n]) k = (k+1)%l.length; last[n] = k;
+  const x = ac.createBufferSource(); x.buffer = l[k]; x.connect(out); x.start(ac.currentTime + (wait||0)); SND.n = (SND.n||0)+1; }
+['pointerup', 'touchend', 'click', 'keydown'].forEach(t => document.addEventListener(t, wake, {capture:true, passive:true}));
+document.addEventListener('visibilitychange', () => { if(ac && document.hidden && ac.state==='running') ac.suspend().catch(() => {}); });
+async function toggle(){ lsSet(SND_KEY, on() ? null : 1); if(on()){ wake(); await prep(); play('dice'); } }
+return {on, wake, play, toggle, ok:!!AC && !!OC};
+})();
+const snd = (n, w) => { try{ SND.play(n, w); }catch(e){} };
+
 const VDS = {tray:null, busy:false, onTap:null, onThrow:null};
 function vdTray(){ if(!VDS.tray) VDS.tray = VD3.tray({onTap: i => VDS.onTap && VDS.onTap(i), onThrow: d => VDS.onThrow && VDS.onThrow(d)}); return VDS.tray; }
 /* Remet le plateau dans la page et le cale sur l'état du jeu. dice = [{v, held}] ; v = 0 : pas encore lancé. */
@@ -1420,7 +1611,7 @@ function vdMount(dice, o){
   if(!dice.some(d=>d.v)){ t.reset(); t.hint(o.hint || 'Touche le tapis pour lancer'); } else t.hint('');
 }
 /* Lance les dés non gardés : valeurs tirées tout de suite (la partie est juste), l'animation suit. */
-function vdRoll(vals, dir){ VDS.busy = true; return vdTray().roll(vals, dir).then(() => { VDS.busy = false; }); }
+function vdRoll(vals, dir){ VDS.busy = true; snd('dice', .12); return vdTray().roll(vals, dir).then(() => { VDS.busy = false; }); }
 const vdFresh = n => ({vals:Array(n).fill(0), held:Array(n).fill(false), roll:0});
 /* Carte du plateau : en-tête (lancer n sur 3…), le plateau, une ligne d'aide et les boutons. */
 const vdCard = (top, foot) => `<div class="vtray glass" id="vtray"><div class="vt-top">${top}</div><div class="vd-slot" id="vd-slot"></div><div class="vt-foot">${foot}</div></div>`;
@@ -1562,7 +1753,7 @@ function openCell(pid, cid){
   const start = cur!==undefined && cur!==null ? cur : def;
   const wasEmpty = cur===undefined || cur===null;
   const set = v => { const before = totals(L.scores[pid]||{}); const sc = {...(L.scores[pid]||{})}; if(v===null) delete sc[cid]; else sc[cid]=v;
-    if(v!==cur) S.yzUndo = {pid, cid, prev:cur, idx:L.order.indexOf(pid), label:title, txt: v===null ? 'effacé' : cid==='yb' ? (v?'+'+v*100:'0') : String(v)};
+    if(v!==cur) snd('tick'); if(v!==cur) S.yzUndo = {pid, cid, prev:cur, idx:L.order.indexOf(pid), label:title, txt: v===null ? 'effacé' : cid==='yb' ? (v?'+'+v*100:'0') : String(v)};
     L.scores = {...L.scores, [pid]: sc}; S.just = pid+cid; saveLiveSoon('yahtzee'); setTimeout(()=>{S.just=null},400);
     const over = L.order.every(x => filled(L.scores[x]) === ALL.length);
     /* Moments forts (v29), sauf sur la dernière case : l'écran de fin prend le relais. */
@@ -1632,7 +1823,7 @@ function gRanks(key, ids, val, low, show){
     : `<span class="lrk">${rk[id]===1 ? `<span class="wmedal${pop?' pop':''}" role="img" aria-label="Premier">${MEDAL_SVG}</span>` : `<span class="wrk" aria-label="${rk[id]}e">${rk[id]}</span>`}</span>`;
 }
 /* Barre « Annuler » juste après une manche / un tour, comme au Yahtzee. S.gUndo = {k, n, txt} ; n = nombre de manches juste après. */
-function gUndoSet(k, n, txt){ S.gUndo = {k, n, txt}; }
+function gUndoSet(k, n, txt){ snd('tick'); S.gUndo = {k, n, txt}; }
 const gUndoBar = (k, n) => { const U = S.gUndo; return U && U.k===k && U.n===n
   ? `<div class="undo-bar glass"><span class="meta">${U.txt}</span><button class="link" data-a="g-undo" id="g-undo">Annuler</button></div>` : ''; };
 /* Paysage (téléphone tourné) : classement et tableau complet à gauche, saisie à droite. */
@@ -1773,7 +1964,7 @@ function yzRoll(dir){
 }
 function yzHold(i){
   const V = yzV(); if(!V || VDS.busy || !V.roll || V.roll >= 3) return;
-  V.held[i] = !V.held[i]; vdTray().hold(i, V.held[i]); local.save(); watchSoon('yahtzee');
+  V.held[i] = !V.held[i]; vdTray().hold(i, V.held[i]); snd('keep'); local.save(); watchSoon('yahtzee');
 }
 function yzCommit(cid){
   const L = S.live.yahtzee, V = yzV(); if(!V || !V.roll || VDS.busy) return;
@@ -1783,7 +1974,7 @@ function yzCommit(cid){
   const v = cross ? 0 : yzScore(cid, V.vals, sc0), bonus = YZ_HOUSE ? cross : yzIsYz(V.vals) && sc0.yz===50, before = totals(sc0);
   const sc = {...sc0, [cid]:v}; if(bonus) sc.yb = (sc0.yb||0) + 1;
   const c = ALL.find(x => x.id===cid);
-  S.yzUndo = {pid, cid, prev:undefined, idx:L.order.indexOf(pid), label:c.label, txt:String(v)+(bonus?' · +100':''), vd:JSON.parse(JSON.stringify(V)), yb:sc0.yb};
+  snd('tick'); S.yzUndo = {pid, cid, prev:undefined, idx:L.order.indexOf(pid), label:c.label, txt:String(v)+(bonus?' · +100':''), vd:JSON.parse(JSON.stringify(V)), yb:sc0.yb};
   L.vlast = {pid, cid, vd:JSON.parse(JSON.stringify(V)), yb:sc0.yb};
   L.scores = {...L.scores, [pid]:sc}; L.vd = vdFresh(5); S.just = pid+cid; saveLiveSoon('yahtzee'); setTimeout(()=>{S.just=null},400);
   const over = L.order.every(x => filled(L.scores[x]) === ALL.length);
@@ -2610,7 +2801,7 @@ const fkAxis = v => v >= 1000 ? (v/1000).toLocaleString('fr-FR')+'k' : String(v)
 function fkAfter(){ const L = S.live.farkle; if(!L || !L.virtual || !document.getElementById('vd-slot')) return; const V = L.vd;
   vdMount(V.vals.map((v,i) => ({v: V.roll ? v : 0, held: V.aside[i] || V.sel[i]})), {label:'Mis de côté', onTap: fkTap, onThrow: d => fkRoll(d)}); }
 function fkTap(i){ const L = S.live.farkle, V = L && L.vd; if(!V || !V.roll || VDS.busy || V.aside[i]) return;
-  V.sel[i] = !V.sel[i]; vdTray().hold(i, V.sel[i]); local.save(); render(); }
+  V.sel[i] = !V.sel[i]; vdTray().hold(i, V.sel[i]); snd('keep'); local.save(); render(); }
 /* Lancer (début de tour) ou relancer après avoir mis des dés de côté. */
 function fkRoll(dir){
   const L = S.live.farkle, V = L && L.vd; if(!V || VDS.busy) return;
@@ -3713,10 +3904,10 @@ function tsRun(){
   if(d.ph==='chien'){ tsDraw(); if(!tsHuman(L, d.taker)) tsWait(2600, tsChien); return; }
   if(d.ph==='ecart'){ tsDraw(); return; }
   if(d.ph==='play'){
-    if(d.trick.length===4){ tsDraw(); return tsWait(1100, () => { const cs = d.trick.map(x => x.c), w = tsCollect(d); TS.gone = {w, cs}; if(d.n===18) tsEnd(); tsSave(); tsRun(); }); }
+    if(d.trick.length===4){ tsDraw(); return tsWait(1100, () => { const cs = d.trick.map(x => x.c), w = tsCollect(d); snd('trick'); TS.gone = {w, cs}; if(d.n===18) tsEnd(); tsSave(); tsRun(); }); }
     tsDraw(); const me = tsHuman(L, d.turn);
-    if(!me) return tsWait(560, () => { tsPlay(d, tsBot(d, d.turn)); tsRun(); });
-    if(d.n===17) return tsWait(560, () => { tsPlay(d, d.h[0][0]); tsRun(); }); /* dernière carte : elle part toute seule */
+    if(!me) return tsWait(560, () => { tsPlay(d, tsBot(d, d.turn)); snd('card'); tsRun(); });
+    if(d.n===17) return tsWait(560, () => { tsPlay(d, d.h[0][0]); snd('card'); tsRun(); }); /* dernière carte : elle part toute seule */
     return; }
   tsDraw();
 }
@@ -3736,7 +3927,7 @@ function tsWhy(d, c){ if(d.ph==='ecart') return c==='X' || tsBout(c) ? 'Un bout 
   const s = tsS(d.trick.find(x => x.c!=='X').c), h = d.h[0]; if(s!=='T' && h.some(x => x!=='X' && tsS(x)===s)) return 'Il faut fournir à '+TS_SN[s];
   return tsS(c)==='T' ? 'Il faut monter à l’atout' : s==='T' ? 'Il faut jouer atout' : 'Il faut couper'; }
 function tsTap(c){ const d = tsL().d; if(!d.h[0].includes(c) || !tsCan(c)){ if(d.h[0].includes(c) && tsMine()) toast(tsWhy(d, c)); return tsDraw(); }
-  if(d.ph==='play'){ clearTimeout(TS.tid); TS.pend = null; tsPlay(d, c); tsSave(); return tsRun(); }
+  if(d.ph==='play'){ clearTimeout(TS.tid); TS.pend = null; tsPlay(d, c); snd('card'); tsSave(); return tsRun(); }
   const i = d.sel.indexOf(c); if(i>=0) d.sel.splice(i,1); else if(d.sel.length<6) d.sel.push(c); tsDraw(); }
 function tsPut(c, x, y, z, o={}){ const e = TS.els[c];
   if(e.hidden && o.from){ e.style.transition = 'none'; e.style.transform = `translate(${o.from[0]-29}px,${o.from[1]-50}px) scale(.4)`; e.hidden = false; void e.offsetWidth; e.style.transition = ''; }
@@ -3925,10 +4116,12 @@ function bjBuild(){
     if(a==='nxt'){ if(g.ph!=='ok') return; g.p[0].last = 0; g.p[0].h = []; g.p[0].note = ''; g.d = []; bjTable(g, g.t+1); bjBets(g); bjSave(); return bjRun(); }
     if(a==='stop'){ if(g.ph==='end') finishGame('blackjack'); return; }
     if(g.ph==='bet' && x){
+      if(a==='chip' || a==='all' || ((a==='sp' || a==='st') && !x[a])) snd('chip');
       if(a==='chip') x.bet += Number(b.dataset.v); else if(a==='all') x.bet = x.B-(bjCost(g, x)-x.bet); else if(a==='clr') x.bet = x.sp = x.st = 0;
       else if(a==='sp' || a==='st') x[a] = x[a] ? 0 : 1; else if(a==='bet'){ bjPlaced(g); bjSave(); return bjRun(); }
       return bjDraw(); }
     if(g.ph==='play'){ const h = bjCur(g); if(!h || h.done || bjSum(h.c)>=21) return;
+      if(a==='hit' || (a==='dbl' && h.c.length===2 && x.B>=h.bet)) snd('card');
       if(a==='hit') h.c.push(bjCard(g)); else if(a==='stay') h.done = 1; else if(a==='dbl'){ if(h.c.length!==2 || x.B<h.bet) return; x.B -= h.bet; h.bet *= 2; h.c.push(bjCard(g)); h.done = 1; }
       else if(a==='split'){ if(!bjCanSplit(g, x) || x.B<h.bet) return; bjSplit(g); bjSeen(g); } else return;
       bjSave(); bjRun(); } });
@@ -3942,17 +4135,17 @@ function bjMount(){ const on = !!document.getElementById('bj-slot') && !!bjL(); 
   if(!was || BJ.L!==bjL()){ BJ.L = bjL(); BJ.seen = new Set(); bjSeen(BJ.L.g); bjRun(); } else bjDraw(); }
 function bjRun(){
   const L = bjL(); if(!L) return; const g = L.g; clearTimeout(BJ.tid);
-  if(g.ph==='deal'){ if(bjDeal(g)){ bjDraw(); return bjWait(170, bjRun); }
+  if(g.ph==='deal'){ if(bjDeal(g)){ snd('card'); bjDraw(); return bjWait(170, bjRun); }
     const top = bjSide(g); bjSave(); bjDraw(); if(top>=25){ const w = g.p.findIndex(x => x.nw); moment(esc(bjName(L, w)), g.p[w].note, true); } return bjWait(top<0 ? 60 : 1100, bjRun); }
   if(g.ph==='side'){ if(bjSum(g.d)===21) g.ph = 'dealer'; else { g.ph = 'play'; g.i = 0; g.k = 0; } return bjRun(); }
   if(g.ph==='play'){
     while(g.i<g.p.length && !g.p[g.i].h[g.k]){ g.i++; g.k = 0; }
     if(g.i>=g.p.length){ g.ph = 'dealer'; g.i = -1; return bjRun(); }
     const h = bjCur(g); bjDraw(); if(h.done || bjSum(h.c)>=21) bjWait(h.c.length>2 ? 520 : 200, () => { g.k++; bjRun(); }); return; }
-  if(g.ph==='split'){ bjDraw(); return bjWait(320, () => { const h = g.p[g.i].h.find(h => h.c.length<2); if(h){ h.c.push(bjCard(g)); bjSave(); } else { g.ph = 'play'; g.k = 0; } bjRun(); }); }
+  if(g.ph==='split'){ bjDraw(); return bjWait(320, () => { const h = g.p[g.i].h.find(h => h.c.length<2); if(h){ h.c.push(bjCard(g)); snd('card'); bjSave(); } else { g.ph = 'play'; g.k = 0; } bjRun(); }); }
   if(g.ph==='dealer'){
     if(g.hide){ g.hide = false; g.i = -1; BJ.flip = true; bjDraw(); BJ.flip = false; return bjWait(600, bjRun); }
-    if(bjSum(g.d)<17 && g.p.some(x => x.h.some(h => bjSum(h.c)<=21 && !bjNat(h)))){ g.d.push(bjCard(g)); bjDraw(); return bjWait(560, bjRun); }
+    if(bjSum(g.d)<17 && g.p.some(x => x.h.some(h => bjSum(h.c)<=21 && !bjNat(h)))){ g.d.push(bjCard(g)); snd('card'); bjDraw(); return bjWait(560, bjRun); }
     bjSettle(g); bjSave(); return bjRun(); }
   if(g.ph==='res'){ bjDraw(); return bjWait(g.solo ? 750 : 1400, () => { bjAfter(g); bjSave(); bjRun(); }); }
   bjDraw();
@@ -3994,7 +4187,7 @@ function bjSheet(L, g){ const s = document.getElementById('bj-sh'), on = g.ph===
   s.innerHTML = g.ph==='ok' ? `<h2>Table ${g.t} <em>passée</em></h2><p class="sub">En ${plural(g.n,'main')}, avec ${B} jetons.</p>${st([[bjGoal(B),'objectif'], [bjMin(B, g.t+1),'mise minimum'], [BJ_HANDS,'mains']])}<button class="btn block" data-b="nxt">Table ${g.t+1}</button>`
     : g.solo ? `<h2>Fini à la <em>table ${g.t}</em></h2><p class="sub">${B ? `Il te manquait ${plural(g.goal-B,'jeton')}.` : 'Plus de jetons.'}</p>${st([[g.tables.length, g.tables.length>1 ? 'tables passées' : 'table passée'], [g.best,'jetons au plus haut']])}<button class="btn block" data-b="stop">Enregistrer la partie</button>`
     : `<h2>${w.length===1 ? `${esc(bjName(L, w[0]))} <em>gagne</em>` : `<em>Égalité</em>`}</h2><p class="sub">${plural(g.all,'main')} jouée${g.all>1?'s':''}${w.length===1 ? `, ${plural(g.p[w[0]].B,'jeton')} à la fin` : ', à sec en même temps'}.</p><button class="btn block" data-b="stop">Enregistrer la partie</button>`;
-  s.hidden = false; if(g.ph==='ok') celebrate({small:true}); }
+  s.hidden = false; if(g.ph==='ok'){ celebrate({small:true}); snd('win'); } }
 /* Gagnants d'un duel : le plus de jetons ; si tout le monde est à sec, ceux qui ont tenu le plus longtemps. */
 function bjWinners(g){ const sc = x => x.B*1e4 + (x.B ? 9999 : (x.out||0)), m = Math.max(...g.p.map(sc)); return g.p.map((x,i) => i).filter(i => sc(g.p[i])===m); }
 
@@ -4073,7 +4266,9 @@ defGame('blackjack', {
    ===================================================================================== */
 const NEWS = [
   {v:62, k:'tarsolo', t:'Tarot solo', d:'Seul contre 3 bots, même sans réseau.'},
-  {v:63, k:'blackjack', t:'Blackjack', d:'Seul, table après table, ou en duel à 2 ou 3 sur le même téléphone.'}
+  {v:63, k:'blackjack', t:'Blackjack', d:'Seul, table après table, ou en duel à 2 ou 3 sur le même téléphone.'},
+  {v:67, t:'La soirée', d:'Dès 2 parties le même soir : qui a gagné la soirée, et les titres. À la fin d’une partie ou dans l’Historique.'},
+  {v:68, t:'Des sons', d:'Dés, cartes, jetons. Ils sont coupés au départ : active-les dans les Réglages.'}
 ];
 const NEWS_KEY = 'yz-news', NEWS_FROM = 60; /* téléphone déjà utilisé mais sans yz-news : il vient d'une version d'avant la v63 */
 function newsList(){ let seen = Number(lsGet(NEWS_KEY)); const cur = Number(window.APP_VERSION);
@@ -4083,7 +4278,7 @@ function newsShow(){
   if(db || !S.ready || S.locked || S.view!=='home' || $ov.innerHTML || document.hidden) return;
   const list = newsList(); if(!list.length) return;
   $ov.innerHTML = `<div class="scrim fade" data-close></div><div class="panel glass pop" role="dialog" aria-label="Quoi de neuf">
-    <h3>Quoi de <em>neuf</em> ?</h3><div class="meta">${list.length>1 ? 'Des jeux arrivent dans le carnet.' : list[0].k ? 'Un nouveau jeu arrive dans le carnet.' : 'Le carnet a changé.'}</div>
+    <h3>Quoi de <em>neuf</em> ?</h3><div class="meta">${list.some(n => !n.k) ? 'Du nouveau dans le carnet.' : list.length>1 ? 'Des jeux arrivent dans le carnet.' : list[0].k ? 'Un nouveau jeu arrive dans le carnet.' : 'Le carnet a changé.'}</div>
     <div class="news">${list.map(n => `<${n.k ? `button data-nk="${n.k}"` : 'div'} class="news-i">${n.k ? `<span class="dice">${GAMES[n.k].card(null).dice}</span>` : ''}<span class="grow"><b>${n.t}</b><span class="hint">${n.d}</span></span>${n.k ? '<span class="chev" aria-hidden="true">›</span>' : ''}</${n.k ? 'button' : 'div'}>`).join('')}</div>
     <div class="foot"><button class="btn" data-close>C’est parti</button></div></div>`;
   $ov.onclick = e => { const n = e.target.closest('[data-nk]'); if(!n && !e.target.closest('[data-close]')) return; lsSet(NEWS_KEY, Number(window.APP_VERSION)); closePanel(); if(n) go(n.dataset.nk); };
@@ -4092,17 +4287,12 @@ function newsShow(){
 /* ================= players ================= */
 const tagOf = p => !p.uid || db ? '' : p.uid===myUid() ? '<b style="color:var(--ink)">Toi</b> · ' : friendUids().has(p.uid) ? '<b style="color:var(--ink)">Ami</b> · ' : '';
 function viewPlayers(){
-  const ps = sortedPlayers(); const king = bestPlayer();
-  return `<div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><div class="label">${plural(ps.length,'joueur')}</div><h1>Les <em>joueurs</em></h1></div>
+  const n = Object.keys(S.players).length;
+  return `<div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><div class="label">${plural(n,'joueur')}</div><h1>Les <em>joueurs</em></h1></div>
     ${setBtn('settings-btn')}</div>
-  <p class="sub">Ajoute autant de monde que tu veux. Les mêmes joueurs servent pour tous les jeux.</p>
-  <form id="addp" class="row" style="flex-wrap:nowrap"><input type="text" id="pname" placeholder="Prénom" maxlength="24" autocomplete="off" aria-label="Prénom du joueur"><button class="btn" type="submit" id="addbtn">Ajouter</button></form>
-  ${ps.length ? `<div class="glass" style="padding:8px 16px;margin-top:16px"><div class="list">${ps.map(([id,p])=>{
-    return `<div class="item tap" role="button" tabindex="0" data-player="${id}">${crowned(av(id,p.name), id===king)}<div class="grow"><div class="name">${esc(p.name)}</div><div class="meta">${tagOf(p)}${GAME_ORDER.map(k=>[GAMES[k].name, GAMES[k].stats(id).played]).filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(' · ') || 'Pas encore de partie'}</div></div><span class="chev" aria-hidden="true">›</span></div>`;}).join('')}</div></div>
-    <p class="note">Touche un joueur pour voir ses stats et modifier son profil. La couronne va au meilleur taux de victoire tous jeux confondus, à partir de 3 parties à plusieurs. Les parties en solo ne comptent pas.</p>` : ''}
+  <div style="margin-top:10px">${pField(null, n)}</div><div id="pq-low">${pLow(null)}</div>
   ${viewFriendsBlock()}`;
 }
-
 
 /* ================= réglages : compte et sauvegarde ================= */
 const SYNC_IC = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17.7 2.6v4h-4"/><path d="M6.3 21.4v-4h4"/></svg>`;
@@ -4120,7 +4310,8 @@ function viewSettings(){
     <div class="item tap" role="button" tabindex="0" data-go="backup"><div class="grow"><div class="name">Sauvegarde et synchro</div><div class="meta">${backSub}</div></div><span class="chev" aria-hidden="true">›</span></div>
     <div class="item tap" role="button" tabindex="0" data-go="feedback"><div class="grow"><div class="name">Bug ou idée</div><div class="meta">Signaler un problème, proposer une option</div></div><span class="chev" aria-hidden="true">›</span></div>
     ${S.fbk.admin ? `<div class="item tap" role="button" tabindex="0" data-go="fbadmin"><div class="grow"><div class="name">Retours reçus${fbkTodo()?' <span class="pdot" style="background:var(--ink);margin:0 0 0 6px"></span>':''}</div><div class="meta">${fbkTodo() ? plural(fbkTodo(),'message')+' à lire' : 'Tout est traité'}</div></div><span class="chev" aria-hidden="true">›</span></div>` : ''}
-  </div></div>`;
+  </div></div>
+  ${SND.ok ? `<button class="vtoggle glass${SND.on()?' on':''}" data-a="snd" role="switch" aria-checked="${SND.on()}" id="snd-btn"><span class="grow"><b>Sons</b><span class="hint">Dés, cartes, jetons, victoires. Muets quand l’iPhone est en silencieux.</span></span><span class="sw-ui" aria-hidden="true"></span></button>` : ''}`;
 }
 /* Les réglages s'ouvrent depuis Jeux ou Joueurs (v29) : le retour et l'onglet allumé suivent l'écran d'origine. */
 const SET_VIEWS = ['settings','account','backup','look','feedback','fbadmin'];
@@ -4369,6 +4560,7 @@ function mergePlayers(keep, gone){
   if(next.guest && next.uid){ delete next.guest; }
   if(!next.color && b.color) next.color = b.color;
   if(!next.photo && b.photo) next.photo = b.photo;
+  if(!b.hid) delete next.hid;
   S.players[keep] = next; delete S.players[gone];
   local.save();
   if(typeof pubSoon==='function') pubSoon();
@@ -4499,7 +4691,7 @@ function troAnnounce(pre, R){ const L = R.live; if(!L || !pre) return;
   const nm = pid => pname(pid, L.names[pid]);
   news.slice(0, 3).forEach((x, i) => setTimeout(() => { if(S.view!=='result' || S.result!==R) return;
     const more = i===2 && news.length>3 ? ` · +${news.length-3}` : '';
-    reduceMotion() ? toast(`Trophée : ${x.t.n} (${nm(x.pid)})`) : moment(`${medal(x.t, true, 40)}<span class="m-t">${esc(x.t.n)}</span>`, `Trophée · ${esc(nm(x.pid))}${more}`, !!x.t.gold); },
+    snd('trophy'); reduceMotion() ? toast(`Trophée : ${x.t.n} (${nm(x.pid)})`) : moment(`${medal(x.t, true, 40)}<span class="m-t">${esc(x.t.n)}</span>`, `Trophée · ${esc(nm(x.pid))}${more}`, !!x.t.gold); },
     (reduceMotion() ? 0 : revealMs(R) + 2600) + i*1500)); }
 const troPre = k => { const L = S.live[k]; if(!L) return null; const o = {}; L.order.forEach(pid => { o[pid] = new Set(Object.keys(trophiesOf(pid).got)); }); return o; };
 
@@ -4772,6 +4964,7 @@ function viewPlayer(){
       <div class="row" style="margin-top:6px"><button class="btn" data-a="edit-save" id="edit-save">Enregistrer</button><button class="btn ghost" data-a="edit-cancel">Annuler</button></div>
     </div>
     ${db ? '' : viewMerge(id)}
+    ${p.uid && p.uid===myUid() ? '' : `<div class="glass row" style="padding:14px 18px;margin-top:14px;flex-wrap:nowrap"><span class="grow"><b>${p.hid ? 'Joueur rangé' : 'Ranger ce joueur'}</b><span class="hint" style="display:block">${p.hid ? 'Il n’apparaît plus dans les listes. Il revient tout seul s’il rejoue.' : 'Il sort des listes, mais ses parties et ses stats restent. Il revient tout seul s’il rejoue.'}</span></span><button class="btn ghost" style="flex:none;padding:10px 16px;font-size:14px" data-a="p-hid" data-pid="${id}">${p.hid ? 'Ressortir' : 'Ranger'}</button></div>`}
     <div class="glass" style="padding:14px 18px;margin-top:14px">
       ${S.confirm==='rm-'+id ? `<p style="margin:0 0 10px">Retirer ${esc(p.name)} de la liste ? Ses parties déjà jouées restent dans l'historique et les stats.</p><div class="confirm"><button class="btn ghost" data-rm-yes="${id}">Retirer</button><button class="link" data-a="cancel">Non</button></div>`
         : `<button class="link" data-rm="${id}">Retirer ce joueur</button>`}
@@ -4828,7 +5021,7 @@ function viewStats(){
   const seen = new Set(); all.forEach(g=>(g.results||[]).forEach(r=>seen.add(r.id)));
   const nameOf = id => pname(id, lastName(id));
   /* Filtre de groupe (v19) : on garde les parties où tous les joueurs choisis étaient présents. En mémoire seulement. */
-  const pickable = sortedPlayers().filter(([id])=>seen.has(id)).map(([id])=>id);
+  const pickable = sortedPlayers().filter(([id,p])=>seen.has(id) && (!p.hid || (S.sgroup||[]).includes(id))).map(([id])=>id);
   const grp = (S.sgroup||[]).filter(id=>pickable.includes(id));
   const together = g => { const ids = (g.results||[]).map(r=>r.id); return grp.every(id=>ids.includes(id)); };
   const gs = grp.length ? all.filter(together) : all;
@@ -4855,21 +5048,34 @@ function viewHistory(){
   /* v45 : filtre par joueurs (comme dans Stats) : parties où tous les joueurs choisis étaient là. En mémoire seulement. */
   const base = [...S.games].filter(g => known(g) && (f==='all' || kindOf(g)===f));
   const seen = new Set(); base.forEach(g => (g.results||[]).forEach(r => seen.add(r.id)));
-  const pickable = sortedPlayers().filter(([id]) => seen.has(id)).map(([id]) => id);
+  const pickable = sortedPlayers().filter(([id,p]) => seen.has(id) && (!p.hid || (S.hgroup||[]).includes(id))).map(([id]) => id);
   const grp = (S.hgroup||[]).filter(id => pickable.includes(id));
   const gs = base.filter(g => grp.every(id => (g.results||[]).some(r => r.id===id))).sort((a,b)=>b.date-a.date);
   const hchips = grpChips('hgrp', pickable, grp, base, id => pname(id, lastName(id)));
   const top = `<div class="label">${plural(gs.length,'partie')}</div><h1>Les <em>parties</em></h1>
     <p class="sub">La plus récente en premier.</p><div class="hbar">${seg('hfilter',[['all','Tout'], ...GAME_ORDER.map(k=>[k,GAMES[k].name])],'gseg')}${!db && (online() || S.drive.on) ? `<button class="navb sync${S.syncing?' go':''}" data-a="sync-all" id="hsync" aria-label="Synchroniser avec mon compte et mes amis" title="Synchroniser avec mon compte et mes amis" ${S.syncing?'disabled':''}>${SYNC_IC}${syncTodo()?'<span class="obadge" aria-hidden="true"></span>':''}</button>` : ''}</div>`;
   if(!gs.length) return top + hchips + (grp.length ? `<div class="glass empty"><div class="serif">Jamais ensemble</div><p>Aucune partie avec ${andList(grp.map(id=>esc(pname(id, lastName(id)))))}${f==='all' ? '' : ' au '+GAMES[f].name}.</p><button class="btn ghost" data-hgrp="">Voir toutes les parties</button></div>` : `<div class="glass empty"><div class="serif">Rien d'enregistré</div><p>Chaque partie terminée arrive ici avec la date et les scores de chacun.</p></div>`);
-  const fmt = d => new Date(d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  return top + hchips + `<div class="stack">${gs.map(g=>{
-    const k = kindOf(g); const nm = r => dot(r.id)+esc(pname(r.id,r.name));
-    const {title, body} = GAMES[k].hist(g, nm);
-    return `<div class="gcard glass" data-game="${g.id}"><div class="row" style="justify-content:space-between"><span class="label">${GAMES[k].name} · ${fmt(g.date)}</span>
-      ${S.confirm==='rg-'+g.id ? `<span class="confirm"><button class="btn ghost" style="padding:6px 12px;font-size:13px" data-rg-yes="${g.id}">Supprimer</button><button class="link" data-a="cancel">Non</button></span>`:`<button class="link" data-rg="${g.id}">Supprimer</button>`}</div>
-      <div style="font-family:var(--serif);font-size:26px;line-height:1.1">${title}</div>${body}${g.src ? `<span class="hint">Reçue de ${esc(g.src.name)}</span>` : ''}</div>`;}).join('')}</div>`;
+  HEV = new Map(); if(f==='all' && !grp.length){ const E = evenings(); gs.forEach(g => { const e = E.get(g.id); if(e && !HEV.has(e)) HEV.set(e, g.id); }); HEV = new Map([...HEV].map(([e, id]) => [id, e])); }
+  HIST = gs; S.hn = Math.min(gs.length, Math.max(S.hn||0, HN));
+  return top + hchips + `<div id="hist">${histItems(0, S.hn)}</div>${S.hn<gs.length ? `<button class="link" id="h-more" data-a="h-more" style="display:block;margin:20px auto 0">Voir les parties d’avant</button>` : ''}`;
 }
+/* v66 : par mois, HN parties à la fois (la suite arrive toute seule en bas de page). Supprimer une partie se fait dans sa fiche. */
+const HN = 20; let HIST = [], HEV = new Map(), HIO = null; /* HEV : partie la plus récente d'une soirée → ses parties */
+const hMonth = g => { const d = new Date(g.date); return d.getFullYear()*12 + d.getMonth(); };
+function histItems(a, b){
+  let out = ''; const now = new Date().getFullYear();
+  for(let i=a; i<b; i++){ const g = HIST[i], m = hMonth(g), k = kindOf(g), nm = r => dot(r.id)+esc(pname(r.id, r.name)), d = new Date(g.date);
+    if(!i || hMonth(HIST[i-1])!==m) out += `<h2 class="h-m"><span>${d.toLocaleDateString('fr-FR', d.getFullYear()===now ? {month:'long'} : {month:'long', year:'numeric'})}</span><span class="meta">${plural(HIST.filter(x => hMonth(x)===m).length,'partie')}</span></h2>`;
+    if(HEV.has(g.id)){ const e = HEV.get(g.id); out += evCard(g, e.length, 'history', evTitle(evData(e))); }
+    const {title, body} = GAMES[k].hist(g, nm);
+    out += `<div class="gcard glass" data-game="${g.id}" role="button" tabindex="0"><span class="label">${GAMES[k].name} · ${d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}</span>
+      <div style="font-family:var(--serif);font-size:26px;line-height:1.1">${title}</div>${body}${g.src ? `<span class="hint">Reçue de ${esc(g.src.name)}</span>` : ''}</div>`; }
+  return out; }
+function histMore(){ const box = document.getElementById('hist'), b = document.getElementById('h-more'); if(!box || S.hn>=HIST.length) return;
+  const n = Math.min(HIST.length, S.hn+HN); box.insertAdjacentHTML('beforeend', histItems(S.hn, n)); S.hn = n; if(n>=HIST.length && b) b.remove(); else histWatch(); }
+/* L'observateur est relancé après chaque ajout : si le bas est encore visible, la suite arrive aussitôt. */
+function histWatch(){ if(HIO){ HIO.disconnect(); HIO = null; } const b = document.getElementById('h-more'); if(!b || !window.IntersectionObserver) return;
+  HIO = new IntersectionObserver(e => { if(e.some(x => x.isIntersecting)) histMore(); }, {rootMargin:'600px'}); HIO.observe(b); }
 
 /* ================= wheel picker ================= */
 function wheel({who, whoId, title, meta, opts, start, onOk, onClear}){
@@ -6004,7 +6210,7 @@ async function replay(){
   if(S.live[k]){ toast('Une partie de '+GAMES[k].name+' est déjà en cours.'); S.result=null; go(k); return; }
   const order = (g.results||[]).map(r=>r.id).filter(id=>S.players[id]);
   if(order.length < GAMES[k].min){ toast('Il manque des joueurs pour relancer cette partie.'); return; }
-  const names = {}; order.forEach(id=>names[id]=S.players[id].name);
+  const names = {}; order.forEach(id=>{ names[id]=S.players[id].name; if(S.players[id].hid){ const {hid, ...p} = S.players[id]; S.players[id] = p; } }); S.pq = ''; S.pfold = {};
   S.yzp=0; S.yzUndo=null; if(GAMES[k].resetUi) GAMES[k].resetUi(); S.result=null;
   const L = GAMES[k].newLive(order, names); if(GAMES[k].virtual && (g.virtual || (R.live && R.live.virtual))) L.virtual = true;
   await store.setLive(k, L);
@@ -6031,11 +6237,13 @@ function viewResult(){
   /* Révélation (v29) : du dernier au premier, le titre (le gagnant) en dernier. Délais négatifs = animation déjà commencée. */
   const el = Date.now() - (R.at0||0), n = rows.length, rvOn = revealMs(R) > 0 && el < revealMs(R) + 700 && !reduceMotion();
   const rv = d => rvOn ? ` rv" style="animation-delay:${d - el}ms` : '';
-  return `<button class="back" data-a="res-back">← ${R.from==='history'?'Parties':'Jeux'}</button>
+  return `<button class="back" data-a="res-back">← ${R.ev ? 'La soirée' : R.from==='history'?'Parties':'Jeux'}</button>
   <div class="label">${GAMES[k].name} · ${when}${extra?' · '+extra:''}</div>
   <h1 class="${rv((n-1)*RV_STEP + 60)}">${head}</h1>
   <p class="sub">${R.from==='end' ? 'Partie enregistrée dans l\'historique.' : spect ? `Partie de ${esc(R.owner||'ton ami')} terminée.${myPid() ? ' Elle va arriver dans ton historique.' : ''}` : 'Classement final.'}</p>
   <div class="glass" style="padding:8px 16px"><div class="list res-list">${rows.map((x,i)=>`<div class="item${x.win?' win':''}${rv((n-1-i)*RV_STEP)}"><span class="rk">${x.rk}</span>${spect ? wav((g.cols||{})[x.r.id], x.r.name) : av(x.r.id, pname(x.r.id,x.r.name))}<div class="grow"><div class="name">${nm(x.r)}</div>${x.meta?`<div class="meta">${x.meta}</div>`:''}${spect ? '' : recordOf(g, x.r)}</div>${x.big?`<div class="tok">${x.big}</div>`:''}</div>`).join('')}</div></div>
+  ${R.from==='end' ? rivAfter(g, rv(n*RV_STEP + 200)) : ''}
+  ${(() => { if(spect || R.ev) return ''; const e = evenings().get(g.id); return e ? evCard(g, e.length, 'result', 'Voir la soirée') : ''; })()}
   ${g.src ? `<p class="hint">Reçue de ${esc(g.src.name)}</p>` : ''}
   ${R.from==='end' && !db ? viewResCloud() : ''}
   ${viewSheet(g, el)}
@@ -6043,6 +6251,7 @@ function viewResult(){
     ${spect ? '' : `<button class="btn block" data-a="res-again" id="res-again">Rejouer avec les mêmes</button>`}
     <button class="btn ghost block" data-a="res-back" id="res-back">Retour</button>
     ${canFix ? `<button class="link" style="align-self:center" data-a="res-fix" id="res-fix">Corriger la dernière saisie</button>` : ''}
+    ${R.from!=='history' ? '' : S.confirm==='rg-'+g.id ? `<div class="glass" style="padding:16px"><p style="margin:0 0 12px">Supprimer cette partie ? Elle disparaît de l’historique et des stats.</p><div class="confirm"><button class="btn ghost" data-rg-yes="${g.id}">Supprimer</button><button class="link" data-a="cancel">Non</button></div></div>` : `<button class="link" style="align-self:center" data-rg="${g.id}">Supprimer cette partie</button>`}
   </div>`;
 }
 
@@ -6052,6 +6261,7 @@ function render(){
   if(!S.ready){ $app.innerHTML = `<div class="label">Carnet de jeux</div><h1>Un <em>instant</em>…</h1><p class="sub">Chargement des joueurs et des parties.</p>`; return; }
   if(S.locked){ $app.innerHTML = `<div class="label">Carnet de jeux</div><h1>Accès <em>réservé</em></h1><p class="sub">Ce carnet est personnel. Seul son propriétaire peut voir et noter les parties.</p>`; return; }
   const v = S.view;
+  if(v===lastView && pqLive()) return;
   /* Même vue redessinée (rafraîchissement du direct, saisie…) : on garde la position des tableaux qui défilent
      et de la page, pour ne pas revenir au début à chaque mise à jour. */
   const keep = v===lastView ? [...$app.querySelectorAll('.sheet-wrap,.tbl-wrap,.pstrip')].map(el => [el.scrollLeft, el.scrollTop]) : null;
@@ -6059,11 +6269,11 @@ function render(){
   const same = v===lastView;
   if(!same && lastView!==null) VT = {at:performance.now(), dir:vtDir(lastView, v)};
   lastView = v;
-  $app.innerHTML = v==='trophies'?viewTrophies():v==='year'?viewYear():v==='players'?viewPlayers():v==='settings'?viewSettings():v==='friends'?viewFriends():v==='friend'?viewFriend():v==='account'?viewAccountPage():v==='backup'?viewBackup():v==='look'?viewLook():v==='feedback'?viewFeedback():v==='fbadmin'?viewFbAdmin():v==='player'?viewPlayer():v==='stats'?viewStats():v==='history'?viewHistory():GAMES[v]?GAMES[v].view():v==='result'?viewResult():v==='watch'?viewWatch():viewHome();
+  $app.innerHTML = v==='evening'?viewEvening():v==='trophies'?viewTrophies():v==='year'?viewYear():v==='players'?viewPlayers():v==='settings'?viewSettings():v==='friends'?viewFriends():v==='friend'?viewFriend():v==='account'?viewAccountPage():v==='backup'?viewBackup():v==='look'?viewLook():v==='feedback'?viewFeedback():v==='fbadmin'?viewFbAdmin():v==='player'?viewPlayer():v==='stats'?viewStats():v==='history'?viewHistory():GAMES[v]?GAMES[v].view():v==='result'?viewResult():v==='watch'?viewWatch():viewHome();
   { const t = VT ? performance.now() - VT.at : 1e9;
     if(t < 300 && !reduceMotion()){ $app.dataset.vt = VT.dir; $app.style.setProperty('--vt-off', -Math.round(t)+'ms'); }
     else { delete $app.dataset.vt; VT = null; } }
-  const tabv = v==='watch' ? 'home' : v==='result' ? (S.result && S.result.from==='history' ? 'history' : 'home') : GAMES[v] ? 'home' : SET_VIEWS.includes(v) ? (TAB_NAMES[S.setFrom] ? S.setFrom : 'players') : ['player','friends','friend'].includes(v) ? 'players' : v;
+  const tabv = v==='watch' ? 'home' : v==='evening' ? (S.ev && (S.ev.of||S.ev.from)==='history' ? 'history' : 'home') : v==='result' ? (S.result && S.result.from==='history' ? 'history' : 'home') : GAMES[v] ? 'home' : SET_VIEWS.includes(v) ? (TAB_NAMES[S.setFrom] ? S.setFrom : 'players') : ['player','friends','friend'].includes(v) ? 'players' : v;
   if(keep){ const els = $app.querySelectorAll('.sheet-wrap,.tbl-wrap,.pstrip');
     if(els.length===keep.length) els.forEach((el,i) => { el.scrollLeft = keep[i][0]; el.scrollTop = keep[i][1]; });
     if(keepY!==null && Math.abs(window.scrollY-keepY)>1) window.scrollTo(0, keepY); }
@@ -6074,17 +6284,16 @@ function render(){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.v===tabv));
   placeInd();
   afterRender(same);
-  const f = document.getElementById('addp');
-  if(f) f.onsubmit = async e => { e.preventDefault(); const i=document.getElementById('pname'); const n=i.value.trim(); if(!n) return;
-    if(Object.values(S.players).some(p=>p.name.toLowerCase()===n.toLowerCase())){ toast(n+' est déjà dans la liste.'); return; }
-    i.value=''; try{ await store.addPlayer(n); toast(n+' ajouté'); }catch(err){ toast("Impossible d'ajouter "+n+'. Réessaie.'); }
-    setTimeout(()=>{const x=document.getElementById('pname'); x&&x.focus();},50); };
+  { const i = document.getElementById('pq'); if(i){ i.oninput = () => { S.pq = i.value; pqLive(); }; i.onkeydown = e => { if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); const k = i.dataset.k||null, q = qNorm(S.pq); if(!q) return i.blur();
+      const hit = document.querySelectorAll('#pq-low [data-pick],#pq-low [data-player]'); if(hit.length===1 && !document.querySelector('#pq-low [data-a="pq-add"]')){ hit[0].click(); return; } if(document.querySelector('#pq-low [data-a="pq-add"]') && !hit.length) pqAdd(k); else i.blur(); } }; } }
+  if(v==='history') histWatch(); else if(HIO){ HIO.disconnect(); HIO = null; }
   { const g = document.getElementById('fr-form'); if(g) g.onsubmit = e => { e.preventDefault(); frAdd(); }; }
   ['acct-form','acct-rename-form','acct-fix-form','acct-del-form'].forEach(id => { const g = document.getElementById(id); if(g) g.onsubmit = e => { e.preventDefault(); acctForm(id); }; });
 }
 function go(v){ if(!SET_VIEWS.includes(S.view)) S.fbFrom = S.view;
   if(SET_VIEWS.includes(v) && !SET_VIEWS.includes(S.view)) S.setFrom = TAB_NAMES[S.view] ? S.view : 'players';
   if(v==='feedback' && S.view!=='feedback'){ S.fbk.sent = false; S.fbk.err = null; } if(v==='settings' || v==='fbadmin') fbkLoad(true);
+  if(v==='history' && !['result','evening'].includes(S.view)) S.hn = 0; if(v!==S.view){ S.pq = ''; if(v!=='player') S.pfold = {}; }
   S.view=v; S.confirm=null; S.edit=null; if(v==='friends'){ S.fr.err=S.fr.info=null; } render(); window.scrollTo(0,0);
   if(['home','players','friends','friend'].includes(v)) frLoad(!['home','players'].includes(v)); if(['players','history'].includes(v)) checkInbox(); if(v==='home'){ watchCheck(); plCheck(); }
   if(v==='home' || v==='players') linkNext(); }
@@ -6095,7 +6304,7 @@ const reduceMotion = () => { try{ return matchMedia('(prefers-reduced-motion: re
 let VT = null;
 /* Sens d'arrivée du contenu : onglet de droite → de la droite ; écran plus profond → de la droite ; retour → de la gauche. */
 const TAB_ORDER = ['home','stats','history','players'];
-const DEPTH = {trophies:2, year:1, settings:1, player:1, friends:1, watch:1, account:2, backup:2, look:2, feedback:2, fbadmin:2, friend:2, result:2};
+const DEPTH = {evening:3, trophies:2, year:1, settings:1, player:1, friends:1, watch:1, account:2, backup:2, look:2, feedback:2, fbadmin:2, friend:2, result:2};
 GAME_ORDER.forEach(k => { DEPTH[k] = 1; });
 function vtDir(a, b){
   const ia = TAB_ORDER.indexOf(a), ib = TAB_ORDER.indexOf(b);
@@ -6184,10 +6393,12 @@ function flyTokens(f){
    Le temps est compté depuis l'ouverture (R.at0) : un nouveau rendu pendant la révélation la reprend là où elle en était. */
 const RV_STEP = 260;
 const revealMs = R => R && (R.from==='end' || R.from==='watch') ? Math.max(0, ((R.g.results||[]).length-1))*RV_STEP + 120 : 0;
+/* Pas de musique de victoire pour une partie seul perdue (derrière les bots, aucune table passée). */
+const sndWin = g => { const r = (g.results||[])[0]; return !r || g.results.length>1 || (kindOf(g)==='tarsolo' ? r.rank===1 : kindOf(g)!=='blackjack' || r.total>0); };
 function openResult(R){
   R.at0 = Date.now(); S.result = R; go('result');
   if(R.from!=='end' && R.from!=='watch') return;
-  setTimeout(() => { if(S.view==='result' && S.result===R) celebrate(); }, reduceMotion() ? 0 : revealMs(R) + 180);
+  setTimeout(() => { if(S.view==='result' && S.result===R){ celebrate(); if(sndWin(R.g)) snd('win'); } }, reduceMotion() ? 0 : revealMs(R) + 180);
 }
 /* Pastille de l'onglet actif (v20) : glisse d'un onglet à l'autre. Pas d'animation au premier placement. */
 function placeInd(){ const ind = document.getElementById('tab-ind'), on = document.querySelector('.tab.on'); if(!ind) return;
@@ -6208,10 +6419,19 @@ $app.addEventListener('click', async e => {
   const el = e.target.closest(CLICK_SEL); if(!el) return;
   if(el.matches('[data-friend],[data-fra],[data-frx],[data-frlink],[data-frnew],[data-lkopen],[data-me],[data-bk],[data-share],[data-wshare],[data-frsend],[data-a=fr-rm]') && await frClick(el)) return;
   if(el.dataset.a==='g-undo'){ const U = S.gUndo, f = U && G_UNDO[U.k]; S.gUndo = null; if(f) f(); else render(); return; }
+  if(el.dataset.pick) pqClear();
+  if(el.dataset.a==='pq-add'){ pqAdd(el.dataset.k||null); return; }
+  if(el.dataset.a==='p-fold'){ const f = S.pfold || (S.pfold = {}); f[el.dataset.key] = !f[el.dataset.key]; render(); return; }
+  if(el.dataset.a==='p-last'){ const t = lastTeam(el.dataset.k); if(t){ S.pick[el.dataset.k] = new Set(t); render(); } return; }
+  if(el.dataset.a==='ev-open'){ const from = el.dataset.from; if(from==='history') S.hy = window.scrollY; S.ev = {id:el.dataset.id, from, of: from==='result' && S.result && S.result.from==='history' ? 'history' : from}; go('evening'); return; }
+  if(el.dataset.a==='ev-back'){ const f = (S.ev||{}).from; if(f==='result' && S.result) go('result'); else { go(f==='history' ? 'history' : 'home'); if(f==='history') window.scrollTo(0, S.hy||0); } return; }
+  if(el.dataset.a==='snd'){ SND.toggle(); render(); return; }
+  if(el.dataset.a==='h-more'){ histMore(); return; }
+  if(el.dataset.a==='p-hid'){ const id = el.dataset.pid, p = S.players[id]; if(!p) return; const on = !p.hid; Object.values(S.pick).forEach(x => x && x.delete && x.delete(id)); await store.updatePlayer(id, {hid:on ? 1 : 0}); toast(on ? p.name+' est rangé' : p.name+' est de retour'); if(on) go('players'); return; }
   { const G = GAMES[S.view]; if(G && G.click && G.click(el, el.dataset.a)) return; }
   if(el.dataset.watch){ watchOpen(el.dataset.watch); return; }
   if(el.dataset.plj){ plJoin(el.dataset.plj); return; }
-  if(el.dataset.game){ const g = S.games.find(x=>x.id===el.dataset.game); if(g) openResult({g, from:'history'}); return; }
+  if(el.dataset.game){ const g = S.games.find(x=>x.id===el.dataset.game); if(g){ if(S.view==='history') S.hy = window.scrollY; const ev = S.view==='evening'; if(ev && S.ev.from==='result') S.ev.from = S.ev.of==='history' ? 'history' : 'home'; openResult({g, from:'history', ev}); } return; }
   if(el.matches('[data-look]')){ lookSet(el.dataset.look || null); return; }
   if(el.dataset.go){ go(el.dataset.go); return; }
   if(el.dataset.player){ S.pid=el.dataset.player; go('player'); return; }
@@ -6228,7 +6448,7 @@ $app.addEventListener('click', async e => {
     if(mergePlayers(keep, gone)){ S.edit=null; toast(`${nm} regroupé`); S.pid=keep; render(); } else { toast('Regroupement impossible'); render(); } return; }
   if(el.dataset.rmYes){ const id=el.dataset.rmYes; S.confirm=null; try{ await store.removePlayer(id); toast('Joueur retiré'); go('players'); }catch(err){ toast('Impossible de retirer ce joueur.'); } return; }
   if(el.dataset.rg){ S.confirm='rg-'+el.dataset.rg; render(); return; }
-  if(el.dataset.rgYes){ const id=el.dataset.rgYes; S.confirm=null; if(!db){ const g0=S.games.find(g=>g.id===id); shareDelete(g0); rememberDeletedReceived(g0); } try{ await store.removeGame(id); toast('Partie supprimée'); }catch(err){ toast('Impossible de supprimer la partie.'); } return; }
+  if(el.dataset.rgYes){ const id=el.dataset.rgYes; S.confirm=null; if(!db){ const g0=S.games.find(g=>g.id===id); shareDelete(g0); rememberDeletedReceived(g0); } try{ await store.removeGame(id); toast('Partie supprimée'); if(S.view==='result'){ const ev = S.result && S.result.ev; S.result = null; if(ev){ go('evening'); return; } go('history'); window.scrollTo(0, S.hy||0); } }catch(err){ toast('Impossible de supprimer la partie.'); } return; }
   if(el.dataset.drivefile){ driveAction('drive-file', el); return; }
   const a = el.dataset.a, k = el.dataset.k;
   if(a && a.startsWith('acct-')){ acctAction(a); return; }
@@ -6236,7 +6456,7 @@ $app.addEventListener('click', async e => {
   if(a && a.startsWith('fb-')){ fbAction(a, el); return; }
   if(a==='cancel'){ S.confirm=null; render(); }
   else if(a==='start'){ S.yzUndo=null; const shuf = !!(S.shuf && S.shuf[k]) && k!=='playlist' && S.pick[k].size>1; S.shuf = {};
-    const order = shuf ? shuffled([...S.pick[k]]) : [...S.pick[k]]; const names={}; order.forEach(id=>names[id]=S.players[id].name);
+    const order = shuf ? shuffled([...S.pick[k]]) : [...S.pick[k]]; const names={}; order.forEach(id=>{ names[id]=S.players[id].name; if(S.players[id].hid){ const {hid, ...p} = S.players[id]; S.players[id] = p; } }); S.pq = ''; S.pfold = {};
     if(shuf) setTimeout(() => reduceMotion() ? toast(names[order[0]]+' commence') : moment(esc(names[order[0]]), 'commence'), 320);
     S.pick[k]=new Set(); S.yzp=0; if(GAMES[k].resetUi) GAMES[k].resetUi();
     const L = GAMES[k].newLive(order, names); if(GAMES[k].virtual && virtOn(k)) L.virtual = true; S.virt = {};
@@ -6256,7 +6476,7 @@ $app.addEventListener('click', async e => {
   else if(a==='wyz-p' || a==='wyz-prev' || a==='wyz-next'){ const W = S.watch, L = W && W.d && W.d.st; if(!L) return;
     if(a==='wyz-p'){ wyzGo(Number(el.dataset.i), wyzTurn(L, L.order.map(p => filled(L.scores[p])))); } else wyzStep(a==='wyz-next' ? 1 : -1); }
   else if(a==='res-again'){ replay(); }
-  else if(a==='res-back'){ const f = S.result && S.result.from; S.result=null; go(f==='history'?'history':'home'); if(f==='watch') checkInbox(); }
+  else if(a==='res-back'){ const f = S.result && S.result.from; if(S.result && S.result.ev && S.ev){ S.result = null; go('evening'); return; } S.result=null; go(f==='history'?'history':'home'); if(f==='history') window.scrollTo(0, S.hy||0); if(f==='watch') checkInbox(); }
   else if(a==='res-fix'){ reopenGame(); }
   else if(a==='photo-crop'){ const i=document.getElementById('edit-name'); if(i) S.edit.name=i.value; cropPanel(); }
   else if(a==='photo-rm'){ const i=document.getElementById('edit-name'); if(i) S.edit.name=i.value; S.edit.photo=null; render(); }
@@ -6334,7 +6554,7 @@ function cropPanel(){
       if(S.edit && S.edit.id===src.id){ S.edit.photo = cv.toDataURL('image/jpeg', 0.82); render(); } } };
 }
 $app.addEventListener('change', e => { if(e.target.id==='photo-file' && e.target.files[0]){ loadPhoto(e.target.files[0]); e.target.value=''; return; } if(e.target.id==='import-file' && e.target.files[0]){ importData(e.target.files[0]); e.target.value=''; } });
-$app.addEventListener('keydown', e => { if((e.key==='Enter'||e.key===' ') && e.target.matches('td.cell,[data-pick],[data-player],.item[data-go],.stile.pm')){ e.preventDefault(); e.target.click(); } });
+$app.addEventListener('keydown', e => { if((e.key==='Enter'||e.key===' ') && e.target.matches('td.cell,[data-pick],[data-player],.item[data-go],.stile.pm,.tap[data-a],.gcard[data-game]')){ e.preventDefault(); e.target.click(); } });
 
 /* ================= boot ================= */
 async function boot(){
@@ -6364,7 +6584,7 @@ boot();
 
 <script>
 /* Offline + updates. Updating only replaces the app files; game data lives in localStorage and is never touched. */
-window.APP_VERSION = '65';
+window.APP_VERSION = '68';
 if('serviceWorker' in navigator){
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if(reloading) return; reloading = true; location.reload(); });

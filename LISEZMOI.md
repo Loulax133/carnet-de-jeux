@@ -160,3 +160,20 @@ Les données de jeu sont stockées dans chaque téléphone, à part : une mise �
 - 17 trophées de plus : Yahtzee (Sans rature), 421 (Quatre-deux-un, Intouchable, Remontada), Skyjo (Sous zéro, Grand écart, Zéro absolu en or), Shut the Box (Presque, Main sûre, Rageant en or), Farkle (Increvable, Rebond, Coiffé au poteau, Tour de folie en or), Playlist (Fin limier, Jardin secret en or), Tarot (Pile poil).
 - Tous calculés sur l'historique. Ceux qui lisent le détail des manches ne comptent que les parties qui l'ont (depuis fin octobre 2026).
 - Règle : au moins 3 trophées par jeu.
+
+## Listes de joueurs et historique (version 66)
+- « Qui joue ce soir ? » : les 8 habitués en grille, « Comme la dernière fois », les autres repliés, bouton Lancer toujours visible.
+- Joueurs : la bande, les autres, les joueurs rangés. Un seul champ pour chercher ou ajouter.
+- Ranger un joueur (`hid` sur le joueur) : il sort des listes et des filtres, ses parties et ses stats restent. Il revient tout seul s'il rejoue.
+- Historique par mois, 20 parties à la fois. La suppression est dans la fiche de la partie.
+- `firestore.rules` ne change pas.
+
+## Soirée et rivalités (version 67)
+- La soirée : dès 2 parties à plusieurs le même soir (jusqu'à 6 h du matin), avec classement par adversaires battus et titres (En feu, Lanterne rouge, À un cheveu). Depuis la fin d'une partie ou l'Historique. Marche aussi pour les anciennes parties.
+- Rivalités : une ligne au lancement et à la fin d'une partie, sur le duel le plus serré, à partir de 5 parties ensemble.
+- Tout est calculé, rien de nouveau n'est enregistré. Annoncé dans « Quoi de neuf ». `firestore.rules` ne change pas.
+
+## Sons (version 68)
+- 8 sons fabriqués par le code (dés, dé gardé, carte, pli, jetons, score validé, victoire, trophée), sans fichier, donc hors ligne.
+- Coupés au départ, bouton dans les Réglages. Muets quand l'iPhone est en silencieux, et la musique en cours continue.
+- Nouvelle clé locale (à ne pas renommer) : `yz-snd`. `firestore.rules` ne change pas.

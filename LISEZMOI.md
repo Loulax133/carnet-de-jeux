@@ -149,3 +149,14 @@ Les données de jeu sont stockées dans chaque téléphone, à part : une mise �
 - Pop-up « Quoi de neuf » à la première ouverture après une mise à jour, seulement s'il y a une ligne pour cette version dans `NEWS` (`index.html`). À remplir pour les gros changements (nouveau jeu…), à laisser vide sinon.
 - Nouvelle clé locale (à ne pas renommer) : `yz-news` (dernière version annoncée).
 - `firestore.rules` ne change pas.
+
+## Trophées du Tarot solo et du Blackjack (version 64)
+- 10 trophées de plus. Tarot solo : Seul contre tous, Trois bouts, Sur ma lancée, Sans filet (or), Grand chelem (or). Blackjack : Vingt et un, Quitte ou double, Dernier debout, Grand joueur (or), Jackpot (or).
+- Vingt et un, Quitte ou double et Jackpot ne comptent que les parties terminées depuis la version 64 (`nat`, `tap`, `side` dans les résultats). Les autres comptent aussi les anciennes.
+- Règle : chaque jeu ajouté doit avoir ses trophées (`TRO` et `trophiesOf`).
+- Pas de ligne dans `NEWS` : mise à jour silencieuse. `firestore.rules` ne change pas.
+
+## Au moins 3 trophées par jeu (version 65)
+- 17 trophées de plus : Yahtzee (Sans rature), 421 (Quatre-deux-un, Intouchable, Remontada), Skyjo (Sous zéro, Grand écart, Zéro absolu en or), Shut the Box (Presque, Main sûre, Rageant en or), Farkle (Increvable, Rebond, Coiffé au poteau, Tour de folie en or), Playlist (Fin limier, Jardin secret en or), Tarot (Pile poil).
+- Tous calculés sur l'historique. Ceux qui lisent le détail des manches ne comptent que les parties qui l'ont (depuis fin octobre 2026).
+- Règle : au moins 3 trophées par jeu.

@@ -3883,12 +3883,12 @@ function bjPre(g){ const x = g.p[g.i]; x.sp = x.st = 0; x.bet = Math.min(x.B, Ma
 function bjPlaced(g){ const x = g.p[g.i]; x.last = x.bet; x.fresh = true; let j = g.i+1; while(j<g.p.length && !g.p[j].B) j++;
   if(j<g.p.length){ g.i = j; return bjPre(g); }
   g.ph = 'deal'; g.i = -1; g.n++; g.all++; g.d = []; g.hide = true;
-  g.p.forEach(x => { x.note = ''; x.nw = false; x.h = x.fresh ? [{c:[], bet:x.bet}] : []; if(x.fresh) x.B -= bjCost(g, x); }); }
+  g.p.forEach(x => { x.note = ''; x.nw = false; x.h = x.fresh ? [{c:[], bet:x.bet}] : []; if(x.fresh){ x.B -= bjCost(g, x); x.tap = !x.B; } }); } /* tap : tout est sur la table (v64) */
 /* Distribue une carte (joueurs puis croupier, deux tours). Rend false quand tout est donné. */
 function bjDeal(g){ for(let r=1; r<=2; r++){ for(const x of g.p) if(x.h.length && x.h[0].c.length<r){ x.h[0].c.push(bjCard(g)); return true; } if(g.d.length<r){ g.d.push(bjCard(g)); return true; } } return false; }
 /* Side bets réglés dès la distribution. Rend le plus gros gain (x pour 1), ou −1 si personne n'en a pris. */
 function bjSide(g){ let top = -1; g.ph = 'side'; g.p.forEach(x => { if(!x.h.length || !(x.sp || x.st)) return; let w = 0; const t = []; top = Math.max(top, 0);
-    [x.sp && bjPair(x.h[0].c), x.st && bjThree(x.h[0].c, g.d[0])].forEach(r => { if(r){ w += g.min*(r[1]+1); t.push(r[0]+' +'+g.min*r[1]); top = Math.max(top, r[1]); } });
+    [x.sp && bjPair(x.h[0].c), x.st && bjThree(x.h[0].c, g.d[0])].forEach(r => { if(r){ w += g.min*(r[1]+1); t.push(r[0]+' +'+g.min*r[1]); top = Math.max(top, r[1]); x.side = Math.max(x.side||0, r[1]); } });
     x.B += w; x.nw = w>0; x.note = t.join(' · ') || 'Side bet perdu'; }); return top; }
 const bjCur = g => { const x = g.p[g.i]; return x && x.h[g.k]; };
 const bjCanSplit = (g, x) => { const h = x.h[0]; return x.h.length===1 && h.c.length===2 && Math.min(10, bjV(h.c[0]))===Math.min(10, bjV(h.c[1])); };
@@ -3898,7 +3898,8 @@ function bjSettle(g){ const d = bjSum(g.d), db = g.d.length===2 && d===21;
   g.p.forEach(x => { x.h.forEach(h => { const t = bjSum(h.c), b = bjNat(h); let w = 0;
       if(t>21) h.r = 'Sauté'; else if(b && !db){ w = h.bet + Math.floor(h.bet*1.5); h.r = 'Blackjack'; } else if(db && !b) h.r = 'Perdu';
       else if(d>21 || t>d){ w = h.bet*2; h.r = 'Gagné'; } else if(t===d){ w = h.bet; h.r = 'Égalité'; } else h.r = 'Perdu';
-      x.B += w; h.g = w-h.bet; });
+      x.B += w; h.g = w-h.bet; if(b) x.nat = (x.nat||0)+1; });
+    if(x.h.length && x.tap && x.h.reduce((a, h) => a+h.g, 0)>0) x.tw = 1;
     if(x.h.length && !x.B) x.out = g.all; });
   g.best = Math.max(g.best, g.p[0].B); if(!g.solo) g.log.push(g.p.map(x => x.B)); g.ph = 'res'; }
 /* Après le résultat : table passée, fin, ou main suivante. */
@@ -4039,9 +4040,10 @@ defGame('blackjack', {
   newLive: (order, names) => ({order, names, g:bjNew(order.length), startedAt:Date.now()}),
   summary: L => L.g.solo ? `table ${L.g.t} · ${plural(L.g.p[0].B,'jeton')}` : L.g.p.map(x => x.B).join(' / '),
   view: viewBJ, resetUi(){ S.bjv = null; },
-  record(L){ const g = L.g, base = {game:'blackjack', date:Date.now(), startedAt:L.startedAt, rounds:g.all, virtual:true};
-    if(g.solo) return {...base, results:[{id:L.order[0], name:bjName(L, 0), total:g.tables.length, best:g.best}], winners:[], sheet:{tables:JSON.parse(JSON.stringify(g.tables))}};
-    return {...base, results:L.order.map((id,i) => ({id, name:bjName(L, i), total:g.p[i].B, ...(g.p[i].B ? {} : {out:g.p[i].out||g.all})})), winners:bjWinners(g).map(i => L.order[i]),
+  /* nat = blackjacks, tap = un tapis gagné, side = meilleur side bet touché (x pour 1) : pour les trophées (v64) */
+  record(L){ const g = L.g, plus = x => ({...(x.nat ? {nat:x.nat} : {}), ...(x.tw ? {tap:1} : {}), ...(x.side ? {side:x.side} : {})}), base = {game:'blackjack', date:Date.now(), startedAt:L.startedAt, rounds:g.all, virtual:true};
+    if(g.solo) return {...base, results:[{id:L.order[0], name:bjName(L, 0), total:g.tables.length, best:g.best, ...plus(g.p[0])}], winners:[], sheet:{tables:JSON.parse(JSON.stringify(g.tables))}};
+    return {...base, results:L.order.map((id,i) => ({id, name:bjName(L, i), total:g.p[i].B, ...(g.p[i].B ? {} : {out:g.p[i].out||g.all}), ...plus(g.p[i])})), winners:bjWinners(g).map(i => L.order[i]),
       sheet:{rounds:g.log.map(a => ({scores:Object.fromEntries(L.order.map((id,i) => [id, a[i]]))}))}}; },
   stats: statsBJ, statsView: statsBJView,
   player: id => { const s = statsBJ(id); return psection('Blackjack', s.played, (s.duels ? stile('Victoires', s.wins, pct(s.rate)+' en duel') : '') + stile('Parties', s.played) + (s.solo ? stile('Record', s.bestT, 'tables passées') + stile('Moyenne', numFr(s.avgT, true), 'tables passées') + stile('Plus gros tas', s.chips, 'jetons') : '') + stile('Mains', s.hands, 'jouées'), 'blackjack', id); },
@@ -4399,36 +4401,77 @@ const TRO = [
   {id:'yz2', k:'yahtzee', n:'Double Yahtzee', d:'Faire un Yahtzee bonus', g:'Y²', gold:1},
   {id:'yzp', k:'yahtzee', n:'Prime décrochée', d:'Atteindre 63 en section haute', g:'63'},
   {id:'yz300', k:'yahtzee', n:'Barre des 300', d:'300 points ou plus au Yahtzee', g:'300', gold:1},
+  {id:'yzz', k:'yahtzee', n:'Sans rature', d:'Finir un Yahtzee sans aucune case à 0', g:'≠0'},
   {id:'skg', k:'skyjo', n:'Glacial', d:'Finir une partie de Skyjo sous 50', g:'<50'},
   {id:'skf', k:'skyjo', n:'Fermeture parfaite', d:'Fermer 5 manches de Skyjo sans être doublé', g:'✓'},
+  {id:'skn', k:'skyjo', n:'Sous zéro', d:'Faire une manche en négatif', g:'−1'},
+  {id:'ske', k:'skyjo', n:'Grand écart', d:'Gagner avec 50 points d’avance ou plus', g:'50'},
+  {id:'skz', k:'skyjo', n:'Zéro absolu', d:'Finir une partie de Skyjo à 10 ou moins', g:'≤10', gold:1},
+  {id:'sb5', k:'shutbox', n:'Presque', d:'Finir avec 5 points ou moins', g:'≤5'},
+  {id:'sb3', k:'shutbox', n:'Main sûre', d:'3 parties d’affilée à 10 points ou moins', g:'×3'},
+  {id:'sb1', k:'shutbox', n:'Rageant', d:'Ne plus avoir que le 1 levé', g:'1', gold:1},
   {id:'sb0', k:'shutbox', n:'Boîte fermée', d:'Fermer toute la boîte au Shut the Box', g:'0', gold:1},
   {id:'fk3', k:'farkle', n:'Gros tour', d:'Un tour à 3 000 ou plus au Farkle', g:'3k'},
+  {id:'fks', k:'farkle', n:'Increvable', d:'10 tours d’affilée sans Farkle dans une partie', g:'×10'},
+  {id:'fkr', k:'farkle', n:'Rebond', d:'Encaisser 1 500 ou plus juste après un Farkle', g:'↑'},
+  {id:'fkc', k:'farkle', n:'Coiffé au poteau', d:'Gagner au dernier tour alors qu’un autre a passé 10 000 en premier', g:'!'},
+  {id:'fk4', k:'farkle', n:'Tour de folie', d:'Un tour à 4 000 ou plus au Farkle', g:'4k', gold:1},
+  {id:'tpp', k:'tarot', n:'Pile poil', d:'Réussir une prise au point près', g:'='},
   {id:'tch', k:'tarot', n:'Chelem', d:'Réussir un chelem au Tarot', g:'C', gold:1},
   {id:'tgc', k:'tarot', n:'Garde contre', d:'Réussir une garde contre', g:'GC', gold:1},
   {id:'tpb', k:'tarot', n:'Petit au bout', d:'Mener le petit au bout en attaque', g:'PB'},
+  {id:'ts1', k:'tarsolo', n:'Seul contre tous', d:'Finir 1er d’une partie de Tarot solo d’au moins 5 donnes', g:'1er'},
+  {id:'ts3b', k:'tarsolo', n:'Trois bouts', d:'Réussir une prise avec les trois bouts', g:'III'},
+  {id:'ts3', k:'tarsolo', n:'Sur ma lancée', d:'Réussir 3 prises d’affilée au Tarot solo', g:'×3'},
+  {id:'tsg', k:'tarsolo', n:'Sans filet', d:'Réussir une garde sans ou une garde contre', g:'GS', gold:1},
+  {id:'tsc', k:'tarsolo', n:'Grand chelem', d:'Faire les 18 plis d’une donne en prenant, contre les bots', g:'18', gold:1},
+  {id:'bj21', k:'blackjack', n:'Vingt et un', d:'Faire un blackjack', g:'21'},
+  {id:'bjt', k:'blackjack', n:'Quitte ou double', d:'Gagner un tapis', g:'×2'},
+  {id:'bjd', k:'blackjack', n:'Dernier debout', d:'Gagner un duel à 3', g:'1/3'},
+  {id:'bj4', k:'blackjack', n:'Grand joueur', d:'Passer 4 tables dans une même partie', g:'T4', gold:1},
+  {id:'bjj', k:'blackjack', n:'Jackpot', d:'Toucher un side bet à 25 pour 1 ou plus', g:'25+', gold:1},
+  {id:'q1', k:'421', n:'Quatre-deux-un', d:'Gagner une manche avec un 421', g:'4·2'},
+  {id:'qi', k:'421', n:'Intouchable', d:'Ne prendre aucun jeton de toute la charge', g:'0'},
+  {id:'qr', k:'421', n:'Remontada', d:'Monter à 12 jetons ou plus et ne pas perdre', g:'12'},
   {id:'q3', k:'421', n:'Triple 421', d:'Faire trois 421 dans une partie', g:'421', gold:1},
   {id:'plf', k:'playlist', n:'Introuvable', d:'Personne n’a trouvé ton morceau', g:'?'},
   {id:'plo', k:'playlist', n:'Oreille absolue', d:'Trouver tous les morceaux d’une partie', g:'♪', gold:1},
+  {id:'plt', k:'playlist', n:'Fin limier', d:'Trouver 25 morceaux en tout', g:'25'},
+  {id:'pl2', k:'playlist', n:'Jardin secret', d:'2 morceaux introuvables dans une même partie', g:'??', gold:1},
   {id:'egg', n:'Chasse aux œufs', d:'Trouver l’œuf caché à Pâques', g:'œuf', gold:1}];
 function trophiesOf(pid){
   const gs = S.games.filter(g=>known(g) && (g.results||[]).some(r=>r.id===pid)).sort((a,b)=>a.date-b.date);
   const got = {}, hit = (id, g) => { if(!got[id]) got[id] = {at:g.date}; };
-  let n = 0, best = 0, ferm = 0; const kinds = new Set(), streak = {};
+  let n = 0, best = 0, ferm = 0, tk = 0, tkb = 0, sb = 0, sbb = 0, trk = 0; const kinds = new Set(), streak = {};
   for(const g of gs){ const k = kindOf(g), r = g.results.find(x=>x.id===pid), multi = g.results.length>1; n++;
     hit('first', g); if(n===50) hit('p50', g); if(n===100) hit('p100', g);
     kinds.add(k); if(kinds.size===5) hit('five', g);
     if(multi){ const w = GAMES[k].win(g, pid); if(w!==null){ streak[k] = w ? (streak[k]||0)+1 : 0; best = Math.max(best, streak[k]); if(streak[k]>=5) hit('fire', g); } }
     if(recordOf(g, r).includes('du carnet')) hit('rec', g);
-    if(k==='yahtzee'){ if(r.yz===50 || r.yb) hit('yz1', g); if(r.yb) hit('yz2', g); if(r.bonus) hit('yzp', g); if(r.total>=300) hit('yz300', g); }
-    else if(k==='skyjo'){ if(r.total<50) hit('skg', g); ferm += Math.max(0, (r.closed||0)-(r.doubled||0)); if(ferm>=5) hit('skf', g); }
-    else if(k==='shutbox'){ if(r.total===0) hit('sb0', g); }
-    else if(k==='farkle'){ if((r.best||0)>=3000) hit('fk3', g); }
-    else if(k==='421'){ if((r.n421||0)>=3) hit('q3', g); }
-    else if(k==='playlist'){ if((r.fooled||0)>0) hit('plf', g); if(r.opp && r.found===r.opp) hit('plo', g); }
+    if(k==='yahtzee'){ if(r.yz===50 || r.yb) hit('yz1', g); if(r.yb) hit('yz2', g); if(r.bonus) hit('yzp', g); if(r.total>=300) hit('yz300', g);
+      const sc = g.sheet && g.sheet.scores && g.sheet.scores[pid]; if(sc && ALL.every(c => sc[c.id]>0)) hit('yzz', g); }
+    else if(k==='skyjo'){ if(r.total<50) hit('skg', g); if(r.total<=10) hit('skz', g); if(typeof r.bestRound==='number' && r.bestRound<0) hit('skn', g);
+      if(multi && (g.winners||[]).includes(pid) && g.results.every(x => x.id===pid || x.total-r.total>=50)) hit('ske', g); ferm += Math.max(0, (r.closed||0)-(r.doubled||0)); if(ferm>=5) hit('skf', g); }
+    else if(k==='shutbox'){ if(r.total===0) hit('sb0', g); if(r.total<=5) hit('sb5', g); if(r.total===1) hit('sb1', g); sb = r.total<=10 ? sb+1 : 0; sbb = Math.max(sbb, sb); if(sb>=3) hit('sb3', g); }
+    else if(k==='farkle'){ if((r.best||0)>=3000) hit('fk3', g); if((r.best||0)>=4000) hit('fk4', g);
+      const ts = (g.sheet && g.sheet.turns)||[], sum = {}; let ok = 0, prev = null, lead = null;
+      ts.forEach(t => { sum[t.p] = (sum[t.p]||0) + t.pts; if(lead===null && sum[t.p]>=FK_GOAL) lead = t.p; if(t.p!==pid) return;
+        ok = t.f || !t.pts ? 0 : ok+1; if(ok>=10) hit('fks', g); if(prev && (prev.f || !prev.pts) && t.pts>=1500) hit('fkr', g); prev = t; });
+      if(multi && lead!==null && lead!==pid && (g.winners||[]).includes(pid)) hit('fkc', g); }
+    else if(k==='421'){ if((r.n421||0)>=3) hit('q3', g); if(r.n421) hit('q1', g);
+      if(multi && g.sheet && Array.isArray(g.sheet.rounds)){ const st = run421({order:g.results.map(x => x.id), rounds:g.sheet.rounds, rules:g.sheet.rules}); let mine = 0, max = 0;
+        st.log.forEach(x => { if(x.l===pid) mine += x.a; if(x.phase==='decharge' && x.w===pid) mine -= x.a; max = Math.max(max, mine); });
+        if(st.phase==='decharge' && !st.log.some(x => x.phase==='charge' && x.l===pid && x.a)) hit('qi', g); if(max>=12 && g.loser!==pid) hit('qr', g); } }
+    else if(k==='playlist'){ if((r.fooled||0)>0) hit('plf', g); if((r.fooled||0)>=2) hit('pl2', g); trk += r.found||0; if(trk>=25) hit('plt', g); if(r.opp && r.found===r.opp) hit('plo', g); }
+    else if(k==='tarsolo'){ if(r.rank===1 && (g.rounds||0)>=5) hit('ts1', g);
+      ((g.sheet && g.sheet.rounds)||[]).forEach(d => { if(d.t!==pid) return; const made = d.pts >= TAR_NEED[d.b]; tk = made ? tk+1 : 0; tkb = Math.max(tkb, tk); if(tk>=3) hit('ts3', g);
+        if(made && d.b===3) hit('ts3b', g); if(made && d.c>=2) hit('tsg', g); if(d.ch===1 || d.ch===2) hit('tsc', g); }); }
+    else if(k==='blackjack'){ if(r.nat) hit('bj21', g); if(r.tap) hit('bjt', g); if((r.side||0)>=25) hit('bjj', g);
+      if(multi){ if(g.results.length===3 && (g.winners||[]).length===1 && g.winners[0]===pid) hit('bjd', g); } else if(r.total>=4) hit('bj4', g); }
     else if(k==='tarot'){ ((g.sheet && g.sheet.rounds)||[]).forEach(d => { const att = d.t===pid || d.p===pid, made = d.pts >= TAR_NEED[d.b];
-      if(d.t===pid && (d.ch===1 || d.ch===2)) hit('tch', g); if(d.t===pid && d.c===3 && made) hit('tgc', g); if(att && d.pab==='a') hit('tpb', g); }); } }
+      if(d.t===pid && (d.ch===1 || d.ch===2)) hit('tch', g); if(d.t===pid && d.c===3 && made) hit('tgc', g); if(d.t===pid && d.pts===TAR_NEED[d.b]) hit('tpp', g); if(att && d.pab==='a') hit('tpb', g); }); } }
   if(pid && pid===myPid()){ const ys = Object.values(eggGet()).filter(Number.isFinite); if(ys.length) got.egg = {at:Math.min(...ys)}; }
-  const prog = {p50:[Math.min(n,50),50], p100:[Math.min(n,100),100], five:[Math.min(kinds.size,5),5], fire:[Math.min(best,5),5], skf:[Math.min(ferm,5),5]};
+  const prog = {p50:[Math.min(n,50),50], p100:[Math.min(n,100),100], five:[Math.min(kinds.size,5),5], fire:[Math.min(best,5),5], skf:[Math.min(ferm,5),5], ts3:[Math.min(tkb,3),3], sb3:[Math.min(sbb,3),3], plt:[Math.min(trk,25),25]};
   return {got, prog, n:Object.keys(got).length};
 }
 /* Médaille : or (pleine), encre (pleine) ou verrouillée (contour gris). */
@@ -6321,7 +6364,7 @@ boot();
 
 <script>
 /* Offline + updates. Updating only replaces the app files; game data lives in localStorage and is never touched. */
-window.APP_VERSION = '63';
+window.APP_VERSION = '65';
 if('serviceWorker' in navigator){
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if(reloading) return; reloading = true; location.reload(); });

@@ -177,3 +177,9 @@ Les données de jeu sont stockées dans chaque téléphone, à part : une mise �
 - 8 sons fabriqués par le code (dés, dé gardé, carte, pli, jetons, score validé, victoire, trophée), sans fichier, donc hors ligne.
 - Coupés au départ, bouton dans les Réglages. Muets quand l'iPhone est en silencieux, et la musique en cours continue.
 - Nouvelle clé locale (à ne pas renommer) : `yz-snd`. `firestore.rules` ne change pas.
+
+## Android (version 69)
+- Même site, mêmes fichiers. Installation : Chrome, menu ⋮, « Ajouter à l'écran d'accueil » ou « Installer l'application » (bouton aussi dans les Réglages quand Chrome le permet).
+- Le bouton ou geste Retour revient à l'écran d'avant au lieu de fermer l'app. À l'accueil, il la quitte.
+- Tirer l'écran vers le bas ne recharge plus l'app. Textes adaptés pour les sons et la rotation.
+- Rien ne change sur iPhone. `firestore.rules` ne change pas.

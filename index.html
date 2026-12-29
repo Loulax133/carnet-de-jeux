@@ -657,6 +657,9 @@ body.bj-on nav.tabs{display:none}
 .p-fold b em{font-style:italic}#hist .p-fold{margin:0 0 10px}#hist .gcard+.p-fold{margin-top:22px}#hist .p-fold b{font:400 21px/1.15 var(--serif)}
 .p-riv{display:flex;align-items:center;gap:11px;padding:12px 14px;margin-top:10px}.p-riv p{margin:0;flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.3}.p-riv .sc{font:400 27px/1 var(--serif);white-space:nowrap}.p-riv .sc u{text-decoration:none;color:var(--gold-ink)}
 .p-riv.rv{animation:rv-in .4s cubic-bezier(.2,.8,.3,1) backwards}@media (prefers-reduced-motion:reduce){.p-riv.rv{animation:none}}
+/* v69 : Android. Pas de « tirer pour rafraîchir », qui rechargerait l'app en pleine partie */
+html.android,html.android body{overscroll-behavior-y:none}
+@media (max-width:374px){#ts-bid{width:218px;gap:6px}#ts-bid .btn{font-size:12.5px;letter-spacing:-.01em}}
 </style>
 
 <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -4108,7 +4111,7 @@ function bjBuild(){
   const r = document.createElement('div'); r.id = 'bj-root'; r.hidden = true;
   r.innerHTML = `<div id="bj-in"><header><button class="back" data-b="home">← Jeux</button><span id="bj-info" class="num"></span><button class="chip" data-b="more">Infos</button></header><div id="bj-goal"></div>
     <div id="bj-tb"><div id="bj-dl"></div><div id="bj-ss"></div></div><div id="bj-ac"></div><div id="bj-sh" class="glass" hidden></div></div>
-    <div id="bj-tn" hidden><i aria-hidden="true"></i><h2>Tourne ton <em>téléphone</em></h2><p>Le duel se joue en paysage, pour que chacun ait sa place à la table. Si rien ne bouge, enlève le verrouillage de la rotation.</p><button class="link" data-b="home">Retour aux jeux</button></div>`;
+    <div id="bj-tn" hidden><i aria-hidden="true"></i><h2>Tourne ton <em>téléphone</em></h2><p>Le duel se joue en paysage, pour que chacun ait sa place à la table. Si rien ne bouge, ${ANDROID ? 'active la rotation automatique' : 'enlève le verrouillage de la rotation'}.</p><button class="link" data-b="home">Retour aux jeux</button></div>`;
   document.body.appendChild(r); BJ.root = r;
   r.addEventListener('click', e => { const b = e.target.closest('[data-b]'), L = bjL(); if(!b || b.disabled || !L) return; const a = b.dataset.b, g = L.g, x = g.p[g.i];
     if(a==='home') return go('home');
@@ -4311,7 +4314,8 @@ function viewSettings(){
     <div class="item tap" role="button" tabindex="0" data-go="feedback"><div class="grow"><div class="name">Bug ou idée</div><div class="meta">Signaler un problème, proposer une option</div></div><span class="chev" aria-hidden="true">›</span></div>
     ${S.fbk.admin ? `<div class="item tap" role="button" tabindex="0" data-go="fbadmin"><div class="grow"><div class="name">Retours reçus${fbkTodo()?' <span class="pdot" style="background:var(--ink);margin:0 0 0 6px"></span>':''}</div><div class="meta">${fbkTodo() ? plural(fbkTodo(),'message')+' à lire' : 'Tout est traité'}</div></div><span class="chev" aria-hidden="true">›</span></div>` : ''}
   </div></div>
-  ${SND.ok ? `<button class="vtoggle glass${SND.on()?' on':''}" data-a="snd" role="switch" aria-checked="${SND.on()}" id="snd-btn"><span class="grow"><b>Sons</b><span class="hint">Dés, cartes, jetons, victoires. Muets quand l’iPhone est en silencieux.</span></span><span class="sw-ui" aria-hidden="true"></span></button>` : ''}`;
+  ${INST ? `<div class="glass row" style="padding:14px 18px;margin-top:14px;flex-wrap:nowrap"><span class="grow"><b>Installer le carnet</b><span class="hint" style="display:block">En plein écran, avec son icône, même sans réseau.</span></span><button class="btn" style="flex:none;padding:10px 16px;font-size:14px" data-a="inst">Installer</button></div>` : ''}
+  ${SND.ok ? `<button class="vtoggle glass${SND.on()?' on':''}" data-a="snd" role="switch" aria-checked="${SND.on()}" id="snd-btn"><span class="grow"><b>Sons</b><span class="hint">Dés, cartes, jetons, victoires. ${ANDROID ? 'Ils suivent le volume des médias.' : 'Muets quand l’iPhone est en silencieux.'}</span></span><span class="sw-ui" aria-hidden="true"></span></button>` : ''}`;
 }
 /* Les réglages s'ouvrent depuis Jeux ou Joueurs (v29) : le retour et l'onglet allumé suivent l'écran d'origine. */
 const SET_VIEWS = ['settings','account','backup','look','feedback','fbadmin'];
@@ -6255,6 +6259,34 @@ function viewResult(){
   </div>`;
 }
 
+/* =====================================================================================
+   Android (v69). Rien ici ne s'active sur iPhone.
+   Bouton ou geste Retour : l'historique du navigateur suit la profondeur de l'écran (navLevel). Un retour du système fait
+   navBack() : fermer le panneau ouvert, annuler une question, sinon toucher le « ← » de l'écran. À l'accueil, il quitte l'app.
+   NAV.i = position dans l'historique ; NAV.skip = retour demandé par l'app elle-même, à ne pas traiter.
+   Toute nouvelle vue avec un « ← » doit avoir sa profondeur dans NAV_LV (plus grande que l'écran où mène son « ← »).
+   ===================================================================================== */
+const ANDROID = /Android/i.test(navigator.userAgent), NAV = {i:0, skip:0, t:0, st:0};
+const NAV_LV = {home:0, player:2, friends:2, settings:2, friend:3, account:3, backup:3, look:3, feedback:3, fbadmin:3, trophies:3, evening:3};
+function navLevel(){ const v = S.view, R = S.result; if(!S.ready || S.locked) return 0;
+  let n = v==='result' ? (R && R.ev ? 4 : R && R.from==='history' ? 2 : 1) : NAV_LV[v] ?? 1;
+  if((v==='tarsolo' && S.live.tarsolo && S.tsv==='score') || (v==='blackjack' && S.live.blackjack && S.bjv==='more') || document.querySelector('#app [data-a="plg-back"]')) n++;
+  return n + (S.edit ? 1 : 0) + (S.confirm ? 1 : 0) + ($ov.innerHTML ? 1 : 0); }
+function navBack(){
+  if($ov.innerHTML){ const c = $ov.querySelector('[data-close]'); if(c) c.click(); return; }
+  if(S.confirm){ S.confirm = null; render(); return; }
+  const b = ['#ts-root:not([hidden]) .back', '#bj-root:not([hidden]) .back', '#app .back', '#app [data-a="year-close"]'].map(q => document.querySelector(q)).find(Boolean);
+  if(b) b.click(); else go('home'); }
+function navSync(){ if(!ANDROID) return; clearTimeout(NAV.t); NAV.t = setTimeout(() => { if(NAV.skip) return; const w = navLevel();
+  while(NAV.i<w) history.pushState({cdj:++NAV.i}, '');
+  if(NAV.i>w){ NAV.skip = 1; clearTimeout(NAV.st); NAV.st = setTimeout(() => { NAV.skip = 0; }, 800); history.go(w-NAV.i); } }, 0); }
+if(ANDROID){ document.documentElement.classList.add('android'); NAV.i = (history.state && history.state.cdj)|0; if(!NAV.i) history.replaceState({cdj:0}, '');
+  addEventListener('popstate', e => { const n = (e.state && e.state.cdj)|0; NAV.i = n; if(NAV.skip){ NAV.skip = 0; clearTimeout(NAV.st); navSync(); return; }
+    for(let k=0; k<5 && navLevel()>n; k++){ const a = navLevel(); navBack(); if(navLevel()>=a) break; } navSync(); });
+  new MutationObserver(navSync).observe($ov, {childList:true}); }
+/* Installation : Chrome propose lui-même, et on garde un bouton dans les Réglages. */
+let INST = null; addEventListener('beforeinstallprompt', e => { INST = e; if(S.view==='settings') render(); }); addEventListener('appinstalled', () => { INST = null; if(S.view==='settings') render(); });
+
 /* ================= render & events ================= */
 let lastView = null;
 function render(){
@@ -6328,6 +6360,7 @@ function afterRender(same){
   const rm = reduceMotion();
   try{ tsMount(); }catch(e){ console.error(e); }
   try{ bjMount(); }catch(e){ console.error(e); }
+  navSync();
   if(S.view==='home') setTimeout(newsShow, 450);
   $app.querySelectorAll('[data-ck]').forEach(el => { const k = el.dataset.ck, to = Number(el.dataset.n), from = NUMS.get(k); NUMS.set(k, to);
     if(same && !rm && from!==undefined && from!==to && isFinite(from)) tweenNum(el, from, to); });
@@ -6425,6 +6458,7 @@ $app.addEventListener('click', async e => {
   if(el.dataset.a==='p-last'){ const t = lastTeam(el.dataset.k); if(t){ S.pick[el.dataset.k] = new Set(t); render(); } return; }
   if(el.dataset.a==='ev-open'){ const from = el.dataset.from; if(from==='history') S.hy = window.scrollY; S.ev = {id:el.dataset.id, from, of: from==='result' && S.result && S.result.from==='history' ? 'history' : from}; go('evening'); return; }
   if(el.dataset.a==='ev-back'){ const f = (S.ev||{}).from; if(f==='result' && S.result) go('result'); else { go(f==='history' ? 'history' : 'home'); if(f==='history') window.scrollTo(0, S.hy||0); } return; }
+  if(el.dataset.a==='inst'){ const p = INST; if(p){ INST = null; try{ await p.prompt(); }catch(x){} render(); } return; }
   if(el.dataset.a==='snd'){ SND.toggle(); render(); return; }
   if(el.dataset.a==='h-more'){ histMore(); return; }
   if(el.dataset.a==='p-hid'){ const id = el.dataset.pid, p = S.players[id]; if(!p) return; const on = !p.hid; Object.values(S.pick).forEach(x => x && x.delete && x.delete(id)); await store.updatePlayer(id, {hid:on ? 1 : 0}); toast(on ? p.name+' est rangé' : p.name+' est de retour'); if(on) go('players'); return; }
@@ -6584,7 +6618,7 @@ boot();
 
 <script>
 /* Offline + updates. Updating only replaces the app files; game data lives in localStorage and is never touched. */
-window.APP_VERSION = '68';
+window.APP_VERSION = '69';
 if('serviceWorker' in navigator){
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if(reloading) return; reloading = true; location.reload(); });

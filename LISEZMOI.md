@@ -1,6 +1,6 @@
 # Carnet de jeux — version hors ligne
 
-Compteur de points pour Yahtzee, 421, Skyjo, Shut the Box, Farkle, la Playlist et le Tarot. Fonctionne sans réseau une fois installé.
+Compteur de points pour Yahtzee, 421, Skyjo, Shut the Box, Farkle, la Playlist et le Tarot, plus un Tarot solo contre des bots. Fonctionne sans réseau une fois installé.
 
 ## Fichiers
 - `index.html` — l'application
@@ -128,4 +128,16 @@ Les données de jeu sont stockées dans chaque téléphone, à part : une mise �
   - **Halloween** : 24 octobre → 1er novembre (chauves-souris sur l'accueil, confettis orange et noirs).
 - « à quoi » prend la couleur du thème. Tout se coupe avec « Réduire les animations » et l'interrupteur « Thème de saison » (Réglages → Apparence).
 - Nouvelle clé locale (à ne pas renommer) : `yz-egg` (œufs trouvés, par année).
+- `firestore.rules` ne change pas.
+
+## Tarot solo (version 61)
+- Nouveau jeu `tarsolo` : un joueur contre 3 bots, sur le téléphone et sans réseau. Enchères, chien, écart, 18 plis, petit au bout, chelem non annoncé. Pas de poignée.
+- Bots volontairement simples : ils n'annoncent jamais plus qu'une Garde, ne voient pas les autres mains et ne comptent pas les cartes.
+- La partie est enregistrée au fil des plis : on peut quitter et reprendre. On arrête quand on veut depuis « Scores » ou en fin de donne.
+- Stats à part du Tarot entre amis. Ne compte ni pour la couronne ni pour les séries.
+- Correction : la suppression de compte n'essaie plus d'effacer le direct des jeux qui n'en ont pas (Playlist, Tarot solo).
+- `firestore.rules` ne change pas.
+
+## Tarot solo sans aide (version 62)
+- Plus de conseil sur la main aux enchères, plus de cartes grisées. Toucher une carte interdite affiche la règle (« Il faut fournir à pique »).
 - `firestore.rules` ne change pas.

@@ -570,6 +570,37 @@ main[data-vt]>.q-float{animation:none}
 .fk-acts{flex-wrap:nowrap;margin:0 0 4px}.fk-acts .btn{padding:14px 10px}
 .chip.sm{padding:6px 12px;font-size:13px}
 @media (prefers-reduced-motion:reduce){.sbt,.sw-ui,.sw-ui::after{transition:none}}
+/* v61 : table du Tarot solo (plein écran, hors de #app) et cartes à jouer (.pc, réutilisables pour d'autres jeux de cartes) */
+body.ts-on nav.tabs{display:none}
+#ts-root{position:fixed;inset:0;z-index:5;max-width:900px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) max(8px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ts-root[hidden]{display:none}
+#ts-root header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 6px}
+#ts-root header .back{margin:0}#ts-info{color:var(--mute);font-size:14px}#ts-info b{color:var(--ink)}
+#ts-st{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}
+.ts-pl{position:absolute;width:84px;text-align:center;font-size:13px;font-weight:600;transform:translate(-50%,-50%);line-height:1.25}
+.ts-pl i{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 3px;border-radius:50%;border:1.5px solid var(--line);font:400 22px var(--serif);transition:border-color .2s,background .2s}
+.ts-pl.on i{border-color:var(--ink);box-shadow:0 0 0 3px var(--chip)}.ts-pl.tk i{background:var(--inv-bg);color:var(--inv-ink)}
+.ts-pl small{display:block;font-size:13px;font-weight:500;color:var(--mute);white-space:nowrap}
+.pc{appearance:none;border:0;position:absolute;left:0;top:0;width:58px;height:100px;padding:0;border-radius:8px;background:#fff;color:#0c0c0c;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.12);transition:transform .24s cubic-bezier(.2,.8,.3,1),opacity .2s;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pc.r{color:#C0362F}.pc.t{background:#0c0c0c;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.38),0 2px 6px rgba(0,0,0,.2)}
+.pc b{position:absolute;left:5px;top:4px;font:700 18px/1 var(--sans);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.pc svg{position:absolute;fill:currentColor}.pc .a{left:5px;top:25px;width:14px;height:14px}.pc .z{right:8px;bottom:9px;width:27px;height:27px}
+.pc u{position:absolute;right:8px;bottom:4px;font:400 38px/1 var(--serif);text-decoration:none}.pc.f u{font-style:italic}
+.pc.bout::after{content:"";position:absolute;left:8px;top:27px;width:8px;height:8px;border-radius:50%;background:#E2AE1F}
+.pc.new::before{content:"";position:absolute;inset:0;border-radius:8px;box-shadow:inset 0 0 0 2px #E2AE1F}
+.pc:focus-visible{outline:2px solid #E2AE1F;outline-offset:2px}
+#ts-msg{position:absolute;left:12px;right:12px;display:flex;align-items:center;justify-content:center;gap:12px;min-height:46px;font-weight:600;text-align:center;z-index:200;pointer-events:none}
+#ts-msg .btn{pointer-events:auto;flex:none}
+#ts-bid{position:absolute;left:50%;transform:translate(-50%,-50%);width:232px;z-index:210;display:grid;grid-template-columns:1fr 1fr;gap:8px}#ts-bid[hidden]{display:none}
+#ts-bid .btn{padding:0 2px;min-height:46px;font-size:13px;white-space:nowrap}#ts-bid .w{grid-column:1/-1}
+#ts-res{position:absolute;left:12px;right:12px;bottom:4px;max-width:560px;margin:0 auto;z-index:300;background:var(--glass-solid);border-radius:30px;padding:22px 20px 16px;max-height:calc(100% - 8px);overflow:auto;touch-action:pan-y;animation:ts-up .3s cubic-bezier(.2,.8,.3,1)}#ts-res[hidden]{display:none}
+@keyframes ts-up{from{transform:translateY(60px);opacity:0}}
+#ts-res h2{font-size:36px;line-height:1;margin:0 0 6px}#ts-res .sub{margin:0}#ts-res .item{padding:10px 4px}#ts-res .item .meta{width:58px;text-align:right}
+#ts-res .btn{margin-top:12px}#ts-res .link{display:block;margin:14px auto 0}
+.ts-bar{position:relative;height:12px;border-radius:9px;background:var(--chip);margin:36px 0 12px}.ts-bar i{display:block;height:100%;border-radius:9px;background:var(--inv-bg)}
+.ts-bar s{position:absolute;top:-5px;width:2px;height:22px;background:#E2AE1F}.ts-bar span{position:absolute;top:-28px;transform:translateX(-50%);font-size:13px;white-space:nowrap}
+@media (orientation:landscape) and (max-height:520px){#ts-bid{width:auto;grid-template-columns:repeat(5,auto)}#ts-bid .btn{padding:0 14px}#ts-bid .w{grid-column:auto}#ts-root header{padding:4px 14px 0}}
+@media (prefers-reduced-motion:reduce){.pc,.ts-pl i{transition:none}#ts-res{animation:none}}
 </style>
 
 <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -799,13 +830,13 @@ function viewSetup(k){
   const over = G.max && sel.size > G.max, ok = sel.size >= G.min && !over && (!G.needsNet || navigator.onLine);
   return `${back}
     <div class="label">${G.name} · nouvelle partie</div><h1>Qui <em>joue</em> ce soir ?</h1>
-    <p class="sub">Sélectionne les joueurs dans l'ordre du tour.${G.setupNote||''}</p>
+    <p class="sub">${G.setupSub || `Sélectionne les joueurs dans l'ordre du tour.${G.setupNote||''}`}</p>
     <div class="glass" style="padding:8px 16px"><div class="list">${ps.map(([id,p])=>{
       const order = [...sel].indexOf(id);
       return `<div class="item" role="button" tabindex="0" data-pick="${id}" data-k="${k}" style="cursor:pointer"><span class="crowned">${photoOf(id) ? av(id,p.name) : `<div class="avatar" style="${order<0?'background:var(--chip);color:var(--ink)':avStyle(id)}">${initial(p.name)}</div>`}${order<0?'':`<span class="obadge">${order+1}</span>`}</span><div class="grow"><div class="name">${esc(gname(id,p).n)}</div><div class="meta">${gname(id,p).inv}${plural(cnt(id),'partie')} de ${G.name}</div></div><span class="meta">${order<0?'':'Sélectionné'}</span></div>`;}).join('')}</div></div>
     ${G.virtual ? virtToggle(k) : ''}
     ${G.setupExtra ? G.setupExtra() : ''}
-    <div style="margin-top:18px"><button class="btn block" data-a="start" data-k="${k}" id="start-${k}" ${ok?'':'disabled'}>${over ? G.max+' joueurs au maximum' : 'Lancer la partie'+(sel.size?' à '+sel.size:'')}</button></div>
+    <div style="margin-top:18px"><button class="btn block" data-a="start" data-k="${k}" id="start-${k}" ${ok?'':'disabled'}>${over ? G.max+' joueurs au maximum' : 'Lancer la partie'+(sel.size && G.max!==1 ? ' à '+sel.size : '')}</button></div>
     <p class="note">Il manque quelqu'un ? <button class="link" data-go="players">Ajoute-le</button></p>
     ${G.setupRules()}`;
 }
@@ -3521,6 +3552,269 @@ defGame('tarot', {
   click: clickTar
 });
 
+/* =====================================================================================
+   Module Tarot solo (v61). Un joueur contre 3 bots sur le téléphone, hors ligne. Règles FFT à 4 (sans poignée).
+   Jeu à part du Tarot compteur : ses stats ne se mélangent pas avec les parties entre amis.
+   L = {order:[pid], names, seats:[pid,'bot1','bot2','bot3'], bots:[noms], rounds:[même forme que le Tarot], dealer, d, startedAt}
+   d = donne en cours {h:[4 mains], ch, ph:'bid'|'chien'|'ecart'|'play'|'end', bids, top, taker, turn, said, trick:[{p,c}], n, pile:[défense, attaque], adj, w, sel, fresh, pab}
+   Cartes = identifiants texte ('T21', 'X', 'H14'…). tsRun() regarde d et fait l'étape suivante : on peut quitter et reprendre à tout moment.
+   Toute question « qui joue à cette place ? » passe par tsHuman(L, p) : prévu pour une place tenue par un ami plus tard.
+   ===================================================================================== */
+const PC_SVG = {S:'<path d="M12 2C17 7 22 10 22 14.2c0 2.8-2 4.4-4.4 4.4-1.8 0-3.4-.8-4.4-2.2.2 2.6 1 4.4 2.3 5.6h-7c1.3-1.2 2.1-3 2.3-5.6-1 1.4-2.6 2.2-4.4 2.2C4 18.6 2 17 2 14.2 2 10 7 7 12 2Z"/>', H:'<path d="M12 21C5 15 2 11.5 2 7.8 2 4.8 4.3 3 6.8 3 9 3 11 4.3 12 6.4 13 4.3 15 3 17.2 3 19.7 3 22 4.8 22 7.8c0 3.7-3 7.2-10 13.2Z"/>',
+  D:'<path d="M12 2l8.5 10L12 22 3.5 12Z"/>', C:'<path d="M12 2a4.8 4.8 0 0 0-3.9 7.6A4.9 4.9 0 1 0 10.8 16c-.2 2.7-1 4.6-2.3 6h7c-1.3-1.4-2.1-3.3-2.3-6a4.9 4.9 0 1 0 2.7-6.4A4.8 4.8 0 0 0 12 2Z"/>'};
+const TS_SN = {S:'pique', H:'cœur', C:'trèfle', D:'carreau', T:'atout'}, TS_FN = {11:'V', 12:'C', 13:'D', 14:'R'}, TS_FL = {1:'As', 11:'Valet', 12:'Cavalier', 13:'Dame', 14:'Roi'};
+const TS_NAMES = ['Ada', 'Gus', 'Zoé', 'Léo', 'Max', 'Iris'];
+const TS_DECK = []; for(const s of 'SHCD') for(let v=1; v<15; v++) TS_DECK.push(s+v); for(let v=1; v<22; v++) TS_DECK.push('T'+v); TS_DECK.push('X');
+const tsS = c => c[0], tsV = c => Number(c.slice(1)) || 0;
+const tsBout = c => c==='X' || c==='T1' || c==='T21';
+const tsPts = c => tsBout(c) ? 4.5 : tsS(c)!=='T' && tsV(c)>10 ? tsV(c)-9.5 : .5;
+const tsOrd = c => c==='X' ? -1 : 'TSHCD'.indexOf(tsS(c))*100 - tsV(c) + 50;
+const tsSort = h => h.sort((a,b) => tsOrd(a)-tsOrd(b));
+const tsName = c => c==='X' ? 'Excuse' : tsS(c)==='T' ? tsV(c)+' d’atout' : (TS_FL[tsV(c)]||tsV(c))+' de '+TS_SN[tsS(c)];
+const tsRnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const tsHuman = (L, p) => p===0;
+/* Force d'une main pour les enchères (atouts, bouts, honneurs). */
+function tsForce(h){ const T = h.filter(c => tsS(c)==='T').map(tsV), n = T.length;
+  let x = n*2 + T.filter(v => v>15).length*2 + (T.includes(21)?10:0) + (h.includes('X')?8:0) + (T.includes(1) ? n>5?9 : n>4?7 : n>3?5 : 0 : 0);
+  h.forEach(c => { if('SHCD'.includes(tsS(c)) && tsV(c)>10) x += [1,2,3,6][tsV(c)-11]; }); return x; }
+/* Petit sec (le 1 seul atout, sans l'excuse) : on redonne, comme dans la règle. */
+function tsDeal(dealer){ let h, ch;
+  do{ const d = [...TS_DECK]; for(let i=77; i; i--){ const j = tsRnd(i+1); [d[i],d[j]] = [d[j],d[i]]; }
+    h = [0,1,2,3].map(p => tsSort(d.slice(p*18, p*18+18))); ch = d.slice(72);
+  }while(h.some(x => { const t = x.filter(c => c==='X' || tsS(c)==='T'); return t.length===1 && t[0]==='T1'; }));
+  return {h, ch, ph:'bid', bids:[null,null,null,null], top:-1, taker:null, turn:(dealer+1)%4, said:0, trick:[], n:0, pile:[[],[]], adj:[0,0], w:[0,0], sel:[], fresh:[], pab:null}; }
+const tsBest = t => { let b = null; for(const x of t){ if(x.c==='X') continue;
+  if(!b || (tsS(x.c)===tsS(b.c) && tsV(x.c)>tsV(b.c)) || (tsS(x.c)==='T' && tsS(b.c)!=='T')) b = x; } return b; };
+function tsLegal(d, p){ const h = d.h[p], l = d.trick.find(x => x.c!=='X'); if(!l) return [...h];
+  const X = h.filter(c => c==='X'), f = h.filter(c => c!=='X' && tsS(c)===tsS(l.c)); if(f.length && tsS(l.c)!=='T') return f.concat(X);
+  const T = h.filter(c => tsS(c)==='T'); if(!T.length) return [...h];
+  const m = Math.max(0, ...d.trick.filter(x => tsS(x.c)==='T').map(x => tsV(x.c))), o = T.filter(c => tsV(c)>m); return (o.length ? o : T).concat(X); }
+/* Écart permis : ni roi, ni bout ; des atouts seulement s'il n'y a pas assez d'autres cartes. */
+function tsEcartOk(h){ let o = h.filter(c => c!=='X' && tsS(c)!=='T' && tsV(c)!==14);
+  if(o.length<6) o = o.concat(h.filter(c => tsS(c)==='T' && !tsBout(c)).sort((a,b) => tsV(a)-tsV(b))); return o; }
+function tsBotEcart(h){ const cnt = s => h.filter(c => tsS(c)===s).length;
+  return tsEcartOk(h).sort((a,b) => (tsS(a)==='T')-(tsS(b)==='T') || cnt(tsS(a))-cnt(tsS(b)) || tsPts(b)-tsPts(a)).slice(0,6); }
+/* Enchère d'un bot : prudente, jamais plus qu'une Garde (Louis, 29/12 : que tout le monde puisse jouer). */
+const tsBotBid = d => { const f = tsForce(d.h[d.turn]), w = f>=TS_LIM[1] ? 1 : f>=TS_LIM[0] ? 0 : -1; return w>d.top ? w : -1; };
+const TS_LIM = [36, 46]; /* seuils Petite et Garde des bots (réglés sur 20 000 donnes simulées) */
+/* Jeu d'un bot, volontairement simple : il connaît les règles, charge quand son camp tient le pli, prend au moins cher, sauve ses points.
+   Il ne regarde jamais la main des autres et ne compte pas les cartes tombées. */
+function tsBot(d, p){
+  const L = tsLegal(d, p), t = d.trick, at = p===d.taker, X = L.includes('X'), A = L.filter(c => c!=='X');
+  const low = a => [...a].sort((x,y) => tsPts(x)-tsPts(y) || (tsS(x)==='T')-(tsS(y)==='T') || tsV(x)-tsV(y))[0], hi = a => [...a].sort((x,y) => tsPts(y)-tsPts(x) || tsV(x)-tsV(y))[0];
+  if(!A.length) return 'X'; if(X && d.n>12 && d.n<17) return 'X';
+  const b = tsBest(t);
+  if(!b){ const by = s => A.filter(c => tsS(c)===s), T = by('T'); if(at && T.length>5 && tsV(T[0])>16) return T.find(c => !tsBout(c)) || T[0];
+    const G = [...'SHCD'].map(by).filter(a => a.length).sort((a,b) => b.length-a.length); if(!G.length) return low(T);
+    const k = G.find(a => tsV(a[0])===14 && d.n<6); return k ? k[0] : low(G[0]); }
+  const last = t.length===3, mate = !at && b.p!==d.taker, safe = last || (tsS(b.c)==='T' && tsV(b.c)>17), W = A.filter(c => tsBest([...t, {p, c}]).c===c);
+  if(mate && safe){ const N = A.filter(c => c!=='T21'); return hi(N.length ? N : A); }
+  if(last && W.includes('T1')) return 'T1';
+  const w = W.filter(c => c!=='T1');
+  if(w.length){ if(tsS(w[0])==='T') return w[w.length-1]; if(last || tsV(w[0])===14) return w[0]; }
+  const l = low(A); return X && d.n<17 && tsPts(l)>2 ? 'X' : l;
+}
+function tsPlay(d, c){ const p = d.turn; d.h[p] = d.h[p].filter(x => x!==c); d.trick.push({p, c}); d.turn = (p+1)%4; }
+/* Ramasse le pli. L'excuse reste à son camp contre une petite carte, sauf au dernier pli. Rend la place du gagnant. */
+function tsCollect(d){ const w = tsBest(d.trick).p, k = w===d.taker ? 1 : 0; d.n++; d.w[k]++;
+  d.trick.forEach(({p, c}) => { const o = p===d.taker ? 1 : 0;
+    if(c==='X' && o!==k && d.n<18){ d.pile[o].push(c); d.adj[o] -= .5; d.adj[k] += .5; } else d.pile[k].push(c);
+    if(d.n===18 && c==='T1') d.pab = k; });
+  d.trick = []; d.turn = w; return w; }
+/* Donne finie → une ligne au format du Tarot (tarDonne fait le score). Tous les plis à l'attaque = chelem non annoncé. */
+function tsRound(d, seats){ const a = d.pile[1], r = {t:seats[d.taker], c:d.top, b:a.filter(tsBout).length, pts:Math.round(a.reduce((s,c) => s+tsPts(c), 0) + d.adj[1])};
+  if(d.pab!==null) r.pab = d.pab ? 'a' : 'd'; if(d.w[1]===18) r.ch = 2; return r; }
+
+/* ----- La table : un seul bloc plein écran, gardé hors de #app (les cartes ne sont pas recréées à chaque rendu). ----- */
+const TS = {root:null, els:{}, tid:0, pend:null, hov:null, down:false, geo:[], gone:null, busy:false};
+const tsL = () => S.live.tarsolo, tsRun0 = L => runTar({order:L.seats, rounds:L.rounds||[]});
+const tsWho = (L, p) => p===0 ? 'Toi' : L.bots[p-1];
+const tsSave = () => { if(db) saveLiveSoon('tarsolo'); else local.save(); };
+function tsWait(ms, f){ clearTimeout(TS.tid); TS.pend = f; TS.tid = setTimeout(tsGo, ms); }
+function tsGo(){ clearTimeout(TS.tid); const f = TS.pend; TS.pend = null; if(f && TS.root && !TS.root.hidden && tsL()) f(); }
+function tsBuild(){
+  const r = document.createElement('div'); r.id = 'ts-root'; r.hidden = true;
+  r.innerHTML = `<header><button class="back" data-t="home">← Jeux</button><span id="ts-info" class="num"></span><button class="chip" data-t="score">Scores</button></header>
+    <div id="ts-st"><div id="ts-msg" aria-live="polite"></div><div id="ts-bid" hidden></div><div id="ts-res" class="glass" hidden></div></div>`;
+  document.body.appendChild(r); TS.root = r; const st = TS.st = r.querySelector('#ts-st');
+  TS_DECK.forEach(c => { const e = document.createElement('button'), s = tsS(c), v = tsV(c), f = s!=='T' && TS_FN[v];
+    e.className = 'pc'+(s==='T'||s==='X' ? ' t' : '')+(s==='H'||s==='D' ? ' r' : '')+(tsBout(c) ? ' bout' : '')+(f ? ' f' : '');
+    const ic = k => `<svg class="${k}" viewBox="0 0 24 24" aria-hidden="true">${PC_SVG[s]}</svg>`, t = s==='X' ? '★' : f || v;
+    e.innerHTML = `<b>${t}</b>`+(PC_SVG[s] ? ic('a')+(f ? `<u>${f}</u>` : ic('z')) : `<u>${t}</u>`);
+    e.setAttribute('aria-label', tsName(c)); e.hidden = true; e.onclick = ev => { if(ev.detail===0) tsTap(c); }; TS.els[c] = e; st.appendChild(e); });
+  TS.pl = [1,2,3].map(() => { const e = document.createElement('div'); e.className = 'ts-pl'; st.appendChild(e); return e; });
+  r.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if(!b || b.disabled) return; const a = b.dataset.t, L = tsL(), d = L && L.d; if(!L) return;
+    if(a==='home') go('home');
+    else if(a==='score'){ S.tsv = 'score'; render(); window.scrollTo(0,0); }
+    else if(a==='bid'){ if(d.ph==='bid' && d.turn===0 && d.said<4) tsBid(Number(b.dataset.v)); }
+    else if(a==='chien'){ if(d.ph==='chien' && d.taker===0) tsChien(); }
+    else if(a==='ecart'){ if(d.ph==='ecart' && d.sel.length===6) tsEcart(); }
+    else if(a==='next'){ if(d.ph==='end'){ L.dealer = (L.dealer+1)%4; L.d = tsDeal(L.dealer); tsSave(); tsRun(); } }
+    else if(a==='stop'){ if(d.ph==='end') finishGame('tarsolo'); } });
+  const hit = e => { const b = st.getBoundingClientRect(), x = e.clientX-b.left, y = e.clientY-b.top;
+    for(let i=TS.geo.length; i--;){ const g = TS.geo[i]; if(x>=g.x && x<g.x+58 && y>=g.y-(TS.hov?12:4) && y<g.y+114) return g.c; } return null; };
+  st.addEventListener('pointerdown', e => { if(e.target.closest('#ts-res,#ts-bid,#ts-msg button')) return; const c = hit(e), d = tsL() && tsL().d;
+    if(!c){ if(TS.pend && d && d.ph!=='bid') tsGo(); return; }
+    TS.down = true; e.preventDefault(); try{ st.setPointerCapture(e.pointerId); }catch(x){} TS.hov = tsMine() ? c : null; tsDraw(); });
+  st.addEventListener('pointermove', e => { if(!TS.down) return; const c = hit(e), n = c && tsMine() ? c : null; if(n!==TS.hov){ TS.hov = n; tsDraw(); } });
+  st.addEventListener('pointerup', () => { if(!TS.down) return; TS.down = false; const c = TS.hov; TS.hov = null; c ? tsTap(c) : tsDraw(); });
+  st.addEventListener('pointercancel', () => { TS.down = false; TS.hov = null; tsDraw(); });
+  new ResizeObserver(() => tsDraw()).observe(st);
+}
+/* Appelé après chaque rendu de l'app : la table n'est visible que si la vue a posé #ts-slot. */
+function tsMount(){ const on = !!document.getElementById('ts-slot') && !!tsL(); if(on && !TS.root) tsBuild();
+  document.body.classList.toggle('ts-on', on); if(!TS.root) return;
+  const was = !TS.root.hidden; TS.root.hidden = !on;
+  if(!on){ clearTimeout(TS.tid); TS.pend = null; TS.down = false; TS.hov = null; TS.gone = null; return; }
+  if(!was || TS.L!==tsL()){ TS.L = tsL(); Object.values(TS.els).forEach(e => { e.hidden = true; }); tsRun(); } else tsDraw(); }
+/* L'étape suivante, d'après l'état de la donne. */
+function tsRun(){
+  const L = tsL(); if(!L) return; const d = L.d; clearTimeout(TS.tid); TS.pend = null;
+  if(d.ph==='bid'){
+    if(d.said===4){ if(d.taker===null){ tsDraw('Tout le monde passe, on redonne'); return tsWait(1500, () => { L.dealer = (L.dealer+1)%4; L.d = tsDeal(L.dealer); tsSave(); tsRun(); }); }
+      tsDraw(); return tsWait(900, () => { if(d.top>1){ d.pile[d.top===2 ? 1 : 0].push(...d.ch); d.ch = []; tsStart(); } else { d.ph = 'chien'; tsSave(); tsRun(); } }); }
+    tsDraw(); if(!tsHuman(L, d.turn)) tsWait(700, () => tsBid(tsBotBid(d))); return; }
+  if(d.ph==='chien'){ tsDraw(); if(!tsHuman(L, d.taker)) tsWait(2600, tsChien); return; }
+  if(d.ph==='ecart'){ tsDraw(); return; }
+  if(d.ph==='play'){
+    if(d.trick.length===4){ tsDraw(); return tsWait(1100, () => { const cs = d.trick.map(x => x.c), w = tsCollect(d); TS.gone = {w, cs}; if(d.n===18) tsEnd(); tsSave(); tsRun(); }); }
+    tsDraw(); const me = tsHuman(L, d.turn);
+    if(!me) return tsWait(560, () => { tsPlay(d, tsBot(d, d.turn)); tsRun(); });
+    if(d.n===17) return tsWait(560, () => { tsPlay(d, d.h[0][0]); tsRun(); }); /* dernière carte : elle part toute seule */
+    return; }
+  tsDraw();
+}
+function tsBid(v){ const d = tsL().d, p = d.turn; d.bids[p] = v; if(v>=0){ d.top = v; d.taker = p; } d.said++; d.turn = (p+1)%4; tsSave(); tsRun(); }
+function tsChien(){ const L = tsL(), d = L.d, t = d.taker, h = d.h[t]; h.push(...d.ch); tsSort(h); d.fresh = t===0 ? d.ch : []; d.ch = [];
+  if(tsHuman(L, t)){ d.ph = 'ecart'; tsSave(); tsRun(); } else { d.sel = tsBotEcart(h); tsEcart(); } }
+function tsEcart(){ const d = tsL().d; d.h[d.taker] = d.h[d.taker].filter(c => !d.sel.includes(c)); d.pile[1].push(...d.sel); tsStart(); }
+function tsStart(){ const L = tsL(), d = L.d; d.sel = []; d.fresh = []; d.ph = 'play'; d.turn = (L.dealer+1)%4; tsSave(); tsRun(); }
+function tsEnd(){ const L = tsL(), d = L.d, r = tsRound(d, L.seats); d.ph = 'end'; L.rounds = [...(L.rounds||[]), r];
+  const x = tarDonne(r, L.seats), who = esc(tsWho(L, d.taker));
+  if(r.ch) moment('Chelem !', who, true); else if(r.pab==='a' && d.taker===0) moment('Petit au bout', who+' · '+tarSign(10*TAR_C[r.c].m)); else if(x.made && r.c===3) moment('Garde contre', who); }
+const tsCan = c => { const L = tsL(), d = L && L.d; if(!d) return false;
+  return d.ph==='play' ? d.turn===0 && d.trick.length<4 && tsLegal(d, 0).includes(c) : d.ph==='ecart' && d.taker===0 && tsEcartOk(d.h[0]).includes(c); };
+/* v62 (Louis, 29/12) : pas d'aide. Les cartes injouables ne sont plus grisées ; en toucher une dit seulement quelle règle bloque. */
+const tsMine = () => { const L = tsL(), d = L && L.d; return !!d && (d.ph==='play' ? d.turn===0 && d.trick.length<4 && d.n<17 : d.ph==='ecart' && d.taker===0); };
+function tsWhy(d, c){ if(d.ph==='ecart') return c==='X' || tsBout(c) ? 'Un bout ne s’écarte pas' : tsS(c)==='T' ? 'Pas d’atout à l’écart' : 'Un roi ne s’écarte pas';
+  const s = tsS(d.trick.find(x => x.c!=='X').c), h = d.h[0]; if(s!=='T' && h.some(x => x!=='X' && tsS(x)===s)) return 'Il faut fournir à '+TS_SN[s];
+  return tsS(c)==='T' ? 'Il faut monter à l’atout' : s==='T' ? 'Il faut jouer atout' : 'Il faut couper'; }
+function tsTap(c){ const d = tsL().d; if(!d.h[0].includes(c) || !tsCan(c)){ if(d.h[0].includes(c) && tsMine()) toast(tsWhy(d, c)); return tsDraw(); }
+  if(d.ph==='play'){ clearTimeout(TS.tid); TS.pend = null; tsPlay(d, c); tsSave(); return tsRun(); }
+  const i = d.sel.indexOf(c); if(i>=0) d.sel.splice(i,1); else if(d.sel.length<6) d.sel.push(c); tsDraw(); }
+function tsPut(c, x, y, z, o={}){ const e = TS.els[c];
+  if(e.hidden && o.from){ e.style.transition = 'none'; e.style.transform = `translate(${o.from[0]-29}px,${o.from[1]-50}px) scale(.4)`; e.hidden = false; void e.offsetWidth; e.style.transition = ''; }
+  e.hidden = false; e.style.opacity = o.op ?? 1; e.style.zIndex = z; e.style.transform = `translate(${x}px,${y}px) scale(${o.s||1})`;
+  e.classList.toggle('new', !!o.nw); e.tabIndex = o.k ? 0 : -1; }
+function tsDraw(txt){
+  const L = tsL(); if(!TS.root || TS.root.hidden || !L) return;
+  const d = L.d, st = TS.st, W = st.clientWidth, H = st.clientHeight, h = d.h[0], ec = d.ph==='ecart' && d.taker===0, $ = i => document.getElementById(i);
+  /* Deux rangées en portrait, une seule quand il y a la largeur (paysage). */
+  const two = W<620, hT = H-(two?172:108), mY = hT-(two?66:52), land = !two, cx = W/2, cy = land ? mY/2+4 : (74+mY)/2+6, sc = Math.min(1.05, Math.max(.55, (land ? mY : mY-70)/215)), dy = 52*sc, dx = 64*sc*(land?1.5:1);
+  const at = [[cx, H+60], [W-42, cy], land ? [cx-190, 40] : [cx, 36], [42, cy]], see = new Set();
+  const ok = d.ph==='play' && d.turn===0 && d.trick.length<4 ? tsLegal(d, 0) : null, E = ec ? tsEcartOk(h) : null; TS.geo = [];
+  const half = Math.ceil(h.length/2), rows = two ? [h.slice(0, half), h.slice(half)] : [h];
+  rows.forEach((r, ri) => { const n = r.length, s = Math.min(60, (W-20-58)/Math.max(1, n-1)), x0 = (W-(s*(n-1)+58))/2;
+    r.forEach((c, i) => { const x = x0+i*s, y = hT+(two ? (rows[1].length ? ri*62 : 62) : 0); see.add(c); TS.geo.push({c, x, y});
+      tsPut(c, x, y-(TS.hov===c ? 26 : d.sel.includes(c) ? 18 : 0), 10+ri*30+i, {nw:d.fresh.includes(c), k:ok||E, from:[cx, cy]}); }); });
+  d.trick.forEach(({p, c}, i) => { see.add(c); tsPut(c, cx-29+[0,dx,0,-dx][p], cy-50+[dy,0,-dy,0][p], 100+i, {s:sc, from:at[p]}); });
+  if(d.ph==='chien') d.ch.forEach((c, i) => { see.add(c); land ? tsPut(c, cx-29+(i-2.5)*62, cy-50, 5+i, {s:.95, from:[cx,cy]}) : tsPut(c, cx-29+(i%3-1)*62, cy-50+(i>2?50:-50)*Math.min(1,sc), 5+i, {s:.95*Math.min(1,sc+.05), from:[cx,cy]}); });
+  if(TS.gone){ const g = TS.gone; TS.gone = null; g.cs.forEach(c => { see.add(c); tsPut(c, at[g.w][0]-29, at[g.w][1]-50, 90, {s:.3, op:0}); }); }
+  TS_DECK.forEach(c => { if(!see.has(c) && !TS.els[c].hidden) TS.els[c].hidden = true; });
+  for(let p=1; p<4; p++){ const e = TS.pl[p-1], b = d.bids[p], nm = esc(L.bots[p-1]);
+    const say = d.ph==='bid' ? (b===null ? '' : b<0 ? 'Passe' : TAR_C[b].n) : d.taker===p ? TAR_C[d.top].n : '';
+    e.style.left = at[p][0]+'px'; e.style.top = at[p][1]+'px';
+    e.className = 'ts-pl'+(d.turn===p && (d.ph==='play' || (d.ph==='bid' && d.said<4)) ? ' on' : '')+(d.taker===p && d.ph!=='bid' ? ' tk' : '');
+    e.innerHTML = `<i>${initial(L.bots[p-1])}</i>${p===2 ? `<small>${nm}${say ? ' · '+say : ''}</small>` : `${nm}<small>${say}</small>`}`; }
+  const T = tsRun0(L).tot;
+  $('ts-info').innerHTML = `Donne ${d.ph==='end' ? L.rounds.length : L.rounds.length+1}${d.ph==='play' ? ` · pli ${Math.min(18, d.n+1)}/18` : ''} · <b>${tarSign(T[L.seats[0]])}</b>`;
+  const l = d.trick.find(x => x.c!=='X'), M = $('ts-msg'); let t = typeof txt==='string' ? txt : '', b = '';
+  if(!t){
+    if(d.ph==='bid'){ if(d.turn===0 && d.said<4)t = 'À toi de parler'; }
+    else if(d.ph==='chien'){ if(d.taker===0) b = `<button class="btn" data-t="chien">Prendre le chien</button>`; else t = esc(L.bots[d.taker-1])+' prend le chien'; }
+    else if(ec){ t = d.sel.length<6 ? 'Écarte 6 cartes' : ''; b = `<button class="btn" data-t="ecart"${d.sel.length<6?' disabled':''}>Écarter ${d.sel.length}/6</button>`; }
+    else if(ok && d.n<17) t = l ? `À toi · ${TS_SN[tsS(l.c)]} demandé` : 'À toi d’entamer'; }
+  M.style.top = mY+(two?12:2)+'px'; const mh = (t ? `<span>${t}</span>` : '')+b; if(TS.mh!==mh){ TS.mh = mh; M.innerHTML = mh; }
+  const B = $('ts-bid'), sb = d.ph==='bid' && d.turn===0 && d.said<4; B.hidden = !sb;
+  if(sb){ B.style.top = cy+(land?0:8)+'px'; B.innerHTML = TAR_C.map((c,i) => `<button class="btn ghost" data-t="bid" data-v="${i}"${i<=d.top?' disabled':''}>${c.n} ×${c.m}</button>`).join('')+'<button class="btn w" data-t="bid" data-v="-1">Passer</button>'; }
+  const R = $('ts-res'), end = d.ph==='end'; if(end && R.hidden) R.innerHTML = tsResHtml(L); R.hidden = !end;
+}
+function tsResHtml(L){ const r = L.rounds[L.rounds.length-1], x = tarDonne(r, L.seats), T = tsRun0(L).tot, me = r.t===L.seats[0], nm = id => esc(tsWho(L, L.seats.indexOf(id)));
+  return `<h2>${TAR_C[r.c].n} <em>${x.made ? 'réussie' : 'chutée'}</em>${x.diff ? ' de '+x.diff : ', pile'}</h2>
+    <p class="sub">${me ? 'Tu prenais' : nm(r.t)+' prenait'} avec ${plural(r.b,'bout')}.${r.ch ? ' Chelem !' : r.pab ? ` Petit au bout pour ${r.pab==='a' ? 'l’attaque' : 'la défense'}.` : ''}</p>
+    <div class="ts-bar"><span style="left:${Math.min(68, Math.max(30, x.need/91*100))}%">${plural(r.pts,'point')}, il en fallait ${x.need}</span><i style="width:${r.pts/91*100}%"></i><s style="left:${x.need/91*100}%"></s></div>
+    <div class="list">${[...L.seats].sort((a,b) => T[b]-T[a]).map(id => `<div class="item"><span class="grow name">${nm(id)}</span><b class="num">${tarSign(x.d[id])}</b><span class="num meta">${tarSign(T[id])}</span></div>`).join('')}</div>
+    <button class="btn block" data-t="next">Donne suivante</button><button class="link" data-t="stop">Terminer la partie</button>`; }
+
+const rulesTS = open => `<details class="rules glass"${open?' open':''}><summary>Règles en bref</summary><ul>
+  <li>Tu joues contre 3 bots. À chaque donne, celui qui <b>prend</b> joue seul contre les trois autres.</li>
+  <li><b>Enchères</b> : passe, ou annonce Petite ×1, Garde ×2, Garde sans ×4 (chien pas montré, compté pour toi) ou Garde contre ×6 (chien compté pour la défense).</li>
+  <li>À la Petite et à la Garde, le preneur ramasse les 6 cartes du <b>chien</b>, puis en écarte 6 (ni roi, ni bout).</li>
+  <li>Il faut <b>fournir</b> la couleur. Sinon, couper à l'<b>atout</b> (carte noire), et monter si possible.</li>
+  <li>L'<b>excuse</b> ★ se joue quand tu veux : elle ne gagne pas le pli, mais tu la gardes (sauf au dernier pli).</li>
+  <li>Les 3 <b>bouts</b> (1, 21, excuse, avec un point doré) fixent les points à faire sur 91 : <b>56</b> sans bout, <b>51</b> avec 1, <b>41</b> avec 2, <b>36</b> avec 3. Roi 4,5, dame 3,5, cavalier 2,5, valet 1,5, les autres 0,5.</li>
+  <li>Score : <b>(25 + l'écart) × le contrat</b> par défenseur. Petit au bout : 10 × le contrat. Chelem : 200. Pas de poignée ici.</li></ul></details>`;
+function viewTS(){
+  const L = tsL();
+  if(!L){ const P = S.pick.tarsolo; if(!P.size && myPid() && S.players[myPid()]) P.add(myPid()); return viewSetup('tarsolo'); }
+  if(S.tsv!=='score') return '<div id="ts-slot"></div>';
+  const st = tsRun0(L), nm = id => esc(id===L.seats[0] ? pname(id, L.names[id]) : tsWho(L, L.seats.indexOf(id))), ord = [...L.seats].sort((a,b) => st.tot[b]-st.tot[a]);
+  return `<button class="back" data-a="ts-table">← La table</button><div class="label">${plural(L.rounds.length,'donne')} jouée${L.rounds.length>1?'s':''}</div><h1>Tarot <em>solo</em></h1>
+  <p class="sub">Le plus gros total gagne. Tu arrêtes quand tu veux.</p>
+  <div class="glass" style="padding:8px 16px"><div class="list">${ord.map(id => `<div class="item">${av(id, id===L.seats[0] ? pname(id, L.names[id]) : tsWho(L, L.seats.indexOf(id)))}<div class="grow"><div class="name">${nm(id)}</div><div class="meta">${st.takes[id] ? `${plural(st.takes[id],'prise')} · ${st.made[id]} réussie${st.made[id]>1?'s':''}` : ''}</div></div><div class="tok"><span>${st.tot[id]}</span><small>pts</small></div></div>`).join('')}</div></div>
+  ${L.rounds.length ? `<h2>Donnes</h2>${tsTable(L.seats, st, nm)}` : ''}
+  ${endControls('tarsolo', false, 'Enregistrer la partie dans l’historique ?'+(L.d.ph==='end' ? '' : ' La donne en cours ne comptera pas.'))}
+  ${rulesTS(false)}`;
+}
+const tsTable = (seats, st, nm) => `<div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats"><thead><tr><th></th>${seats.map(id => `<th>${nm(id)}</th>`).join('')}</tr></thead><tbody>${tarTable(seats, st, nm, false)}
+  <tr class="tot"><td style="text-align:left">Total</td>${seats.map(id => `<td>${st.tot[id]}</td>`).join('')}</tr></tbody></table><p class="hint" style="margin:8px 0">${tarLegend(4)}</p></div>`;
+function statsTS(id, pool){ const st = {played:0, deals:0, best:null, takes:0, made:0, first:0, sum:0};
+  (pool||S.games).filter(g => kindOf(g)==='tarsolo').forEach(g => { const r = (g.results||[]).find(r => r.id===id); if(!r) return;
+    st.played++; st.deals += g.rounds||0; st.sum += r.total; st.best = st.best===null ? r.total : Math.max(st.best, r.total); st.takes += r.takes||0; st.made += r.made||0; if(r.rank===1) st.first++; });
+  st.avg = st.deals ? Math.round(st.sum/st.deals) : 0; st.takeRate = st.takes ? st.made/st.takes : null; return st; }
+function statsTSView(top, ids, nameOf, pool){
+  const rows = [...ids].map(id => ({id, name:nameOf(id), ...statsTS(id, pool)})).sort((a,b) => b.avg-a.avg || b.deals-a.deals), w = rows[0], most = bestOf(rows,'deals'), rec = bestOf(rows,'best'), tk = bestOf(rows,'takes');
+  return top + `<div class="podium">
+    ${award('Le meilleur', w, tarSign(w.avg)+' pts', 'par donne', true)}
+    ${award('Record', rec, tarSign(rec.best)+' pts', 'en une partie')}
+    ${award('Le plus assidu', most, plural(most.deals,'donne'), '')}
+    ${tk.takes ? award('Prend tout', tk, plural(tk.takes,'prise'), pct(tk.takeRate)+' réussies') : ''}
+  </div>
+  <h2>Classement</h2>
+  <div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats"><thead><tr><th></th><th>Joueur</th><th>Par donne</th><th>Donnes</th><th>Prises</th><th>Réussies</th></tr></thead>
+  <tbody>${rows.map((r,i) => `<tr><td class="rank">${i+1}</td><td style="text-align:left;min-width:110px">${dot(r.id)}<b>${esc(r.name)}</b></td><td>${tarSign(r.avg)}</td><td>${r.deals}</td><td>${r.takes}</td><td>${r.takeRate===null ? '–' : pct(r.takeRate)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">Parties contre les bots, à part du Tarot entre amis. Classement par points gagnés en moyenne à chaque donne.</p>`;
+}
+const tsRank = n => n===1 ? '1er' : n+'e';
+defGame('tarsolo', {
+  name:'Tarot solo', doc:'gtarsolo', min:1, max:1, manualEnd:true, noFix:true,
+  card: L => ({dice:['★','21','1'].map(v => `<span class="card">${v}</span>`).join(''), hint:'Seul contre 3 bots · sans réseau', pill: L ? `En cours · donne ${(L.rounds||[]).length+(L.d.ph==='end'?0:1)}` : ''}),
+  setupSub:'Un seul joueur, contre 3 bots. Tout se passe sur le téléphone.', setupRules: () => rulesTS(true),
+  newLive(order, names){ const id = order[0], used = Object.values(S.players).map(p => p.name.toLowerCase()), dealer = tsRnd(4);
+    const free = TS_NAMES.filter(n => !used.includes(n.toLowerCase())), bots = [...free, ...TS_NAMES.filter(n => !free.includes(n))].slice(0,3);
+    return {order:[id], names, seats:[id,'bot1','bot2','bot3'], bots, rounds:[], dealer, d:tsDeal(dealer), startedAt:Date.now()}; },
+  summary: L => L.rounds.length ? plural(L.rounds.length,'donne')+' · '+tarSign(tsRun0(L).tot[L.seats[0]]) : 'pas encore de donne',
+  view: viewTS, resetUi(){ S.tsv = null; },
+  record(L){ const st = tsRun0(L), id = L.seats[0], total = st.tot[id];
+    return {game:'tarsolo', date:Date.now(), startedAt:L.startedAt, results:[{id, name:pname(id, L.names[id]), total, takes:st.takes[id], made:st.made[id], rank:1+L.seats.filter(s => st.tot[s]>total).length}], winners:[], rounds:L.rounds.length, virtual:true,
+      bots:L.seats.slice(1).map((s,i) => ({id:s, name:L.bots[i], total:st.tot[s]})), sheet:{rounds:JSON.parse(JSON.stringify(L.rounds))}}; },
+  stats: statsTS, statsView: statsTSView,
+  player: id => { const s = statsTS(id); return psection('Tarot solo', s.played, stile('Par donne', tarSign(s.avg), 'pts en moyenne') + stile('Donnes', s.deals, plural(s.played,'partie')) + stile('Record', s.best===null ? '–' : tarSign(s.best), 'pts en une partie') + stile('Prises', s.takes, s.takeRate===null ? '' : pct(s.takeRate)+' réussies') + stile('Devant les bots', s.first, 'fois 1er')); },
+  outcome: (g, id) => { const r = g.results.find(r => r.id===id); return `${tarSign(r.total)} pts · ${tsRank(r.rank)} sur 4`; },
+  win: () => null, duel: (g, r) => -r.total,
+  mine: g => ({k:'tarsolo', d:g.date, w:g.results[0].rank===1 ? 1 : 0, p:g.results[0].total}), val: r => r.total,
+  friendTiles: (s, tile) => tile('Parties', s.n) + tile('Moyenne', s.avg ?? '–', 'pts') + tile('Record', s.best ?? '–', 'pts'), friendOut: x => `${tarSign(x.p)} pts`,
+  extra: g => plural(g.rounds||0,'donne'),
+  hist: (g, nm) => { const r = g.results[0]; return {title:`${nm(r)} <em>${tarSign(r.total)}</em>`, body:`<div class="gscores"><span>${tsRank(r.rank)} sur 4</span><span><b>${g.rounds||0}</b> donne${(g.rounds||0)>1?'s':''}</span><span>Contre les bots</span></div>`}; },
+  result: (g, nm) => { const r = g.results[0], all = [r, ...(g.bots||[])].sort((a,b) => b.total-a.total || (a===r ? -1 : b===r ? 1 : 0));
+    return {head: r.rank===1 ? `${nm(r)} <em>devant les bots</em>` : `${nm(r)} · <em>${tsRank(r.rank)} sur 4</em>`,
+      rows: all.map(x => ({r:x, rk:1+all.filter(y => y.total>x.total).length, meta: x===r ? (r.takes ? `${plural(r.takes,'prise')} · ${r.made} réussie${r.made>1?'s':''}` : 'Jamais pris') : 'Bot', big:`${x.total}<small>pts</small>`, win: x===r && r.rank===1}))}; },
+  sheetTitle:'Donnes', sheet: (g, sh, ids, nmOf, head, el, title) => { const seats = [ids[0],'bot1','bot2','bot3'], bn = Object.fromEntries((g.bots||[]).map(b => [b.id, b.name]));
+    return `<h2>${title}</h2>${tsTable(seats, runTar({order:seats, rounds:sh.rounds||[]}), id => id===ids[0] ? nmOf(id) : esc(bn[id]||'Bot'))}`; },
+  click(el, a){ if(el.dataset.pick){ S.pick.tarsolo = new Set([el.dataset.pick]); render(); return true; }
+    if(a==='ts-table'){ S.tsv = null; S.confirm = null; render(); window.scrollTo(0,0); return true; } return false; }
+});
+
 /* ================= players ================= */
 const tagOf = p => !p.uid || db ? '' : p.uid===myUid() ? '<b style="color:var(--ink)">Toi</b> · ' : friendUids().has(p.uid) ? '<b style="color:var(--ink)">Ami</b> · ' : '';
 function viewPlayers(){
@@ -4449,7 +4743,7 @@ async function acctForm(id){
       const frs = await m.getDocs(m.query(m.collection(fs, 'friendships'), m.where('members', 'array-contains', user.uid)));
       frs.docs.forEach(x => b.delete(x.ref)); b.delete(m.doc(fs, 'results', user.uid));
       try{ const ib = await m.getDocs(m.collection(fs, 'inbox', user.uid, 'items')); ib.docs.forEach(x => b.delete(x.ref)); }catch(e){}
-      Object.keys(GAMES).forEach(k => b.delete(m.doc(fs, 'watch', user.uid+'_'+k)));
+      Object.keys(GAMES).filter(k => GAMES[k].watch).forEach(k => b.delete(m.doc(fs, 'watch', user.uid+'_'+k))); /* v61 : sans direct, les règles refusent et tout le lot échoue */
       if(A.profile && A.profile.code) b.delete(m.doc(fs, 'codes', A.profile.code)); b.delete(m.doc(fs, 'users', user.uid)); await b.commit();
       await m.deleteUser(user); A.mode = null; toast('Compte supprimé. Tes parties restent sur ce téléphone.'); }); }
 }
@@ -5417,7 +5711,7 @@ function viewResult(){
   const {rows, head} = GAMES[k].result(g, nm);
   const when = new Date(g.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const extra = GAMES[k].extra ? GAMES[k].extra(g) : GAMES[k].rounds ? `${g.rounds||0} manches` : '';
-  const canFix = R.from==='end' && R.live && !S.live[k] && !(k==='yahtzee' && R.live.virtual && !R.live.vlast);
+  const canFix = R.from==='end' && R.live && !GAMES[k].noFix && !S.live[k] && !(k==='yahtzee' && R.live.virtual && !R.live.vlast);
   const spect = R.from==='watch';
   /* Révélation (v29) : du dernier au premier, le titre (le gagnant) en dernier. Délais négatifs = animation déjà commencée. */
   const el = Date.now() - (R.at0||0), n = rows.length, rvOn = revealMs(R) > 0 && el < revealMs(R) + 700 && !reduceMotion();
@@ -5508,6 +5802,7 @@ function afterRender(same){
   try{ homeSnow(); }catch(e){}
   try{ const eg = eggHere(S.view); if(eg && !document.querySelector('.egg-hide')) $app.insertAdjacentHTML('beforeend', eg); }catch(e){}
   const rm = reduceMotion();
+  try{ tsMount(); }catch(e){ console.error(e); }
   $app.querySelectorAll('[data-ck]').forEach(el => { const k = el.dataset.ck, to = Number(el.dataset.n), from = NUMS.get(k); NUMS.set(k, to);
     if(same && !rm && from!==undefined && from!==to && isFinite(from)) tweenNum(el, from, to); });
   const bars = [...$app.querySelectorAll('[data-bk]')].map(el => { const k = el.dataset.bk, to = Number(el.dataset.w), from = BARS.get(k); BARS.set(k, to);
@@ -5752,7 +6047,7 @@ boot();
 
 <script>
 /* Offline + updates. Updating only replaces the app files; game data lives in localStorage and is never touched. */
-window.APP_VERSION = '60';
+window.APP_VERSION = '62';
 if('serviceWorker' in navigator){
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if(reloading) return; reloading = true; location.reload(); });

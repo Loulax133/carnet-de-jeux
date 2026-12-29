@@ -1,6 +1,6 @@
 # Carnet de jeux — version hors ligne
 
-Compteur de points pour Yahtzee, 421, Skyjo, Shut the Box, Farkle, la Playlist et le Tarot, plus un Tarot solo contre des bots. Fonctionne sans réseau une fois installé.
+Compteur de points pour Yahtzee, 421, Skyjo, Shut the Box, Farkle, la Playlist et le Tarot, plus un Tarot solo contre des bots et un Blackjack. Fonctionne sans réseau une fois installé.
 
 ## Fichiers
 - `index.html` — l'application
@@ -140,4 +140,12 @@ Les données de jeu sont stockées dans chaque téléphone, à part : une mise �
 
 ## Tarot solo sans aide (version 62)
 - Plus de conseil sur la main aux enchères, plus de cartes grisées. Toucher une carte interdite affiche la règle (« Il faut fournir à pique »).
+- `firestore.rules` ne change pas.
+
+## Blackjack et « Quoi de neuf » (version 63)
+- Nouveau jeu `blackjack`, jetons fictifs, sans réseau. Seul : 10 mains par table pour avoir une fois et demie ses jetons, mise minimum de plus en plus haute, score = tables passées. À 2 ou 3 : duel sur le même téléphone, paysage obligatoire, le dernier qui a des jetons gagne.
+- Règles : 6 paquets remélangés à chaque main, croupier à 17, blackjack 3 pour 2, doubler, partager une fois, side bets Paire et 21+3. Pas d'assurance.
+- La partie est enregistrée au fil des mains : on peut quitter et reprendre. Pas de partie en direct.
+- Pop-up « Quoi de neuf » à la première ouverture après une mise à jour, seulement s'il y a une ligne pour cette version dans `NEWS` (`index.html`). À remplir pour les gros changements (nouveau jeu…), à laisser vide sinon.
+- Nouvelle clé locale (à ne pas renommer) : `yz-news` (dernière version annoncée).
 - `firestore.rules` ne change pas.

@@ -601,6 +601,42 @@ body.ts-on nav.tabs{display:none}
 .ts-bar s{position:absolute;top:-5px;width:2px;height:22px;background:#E2AE1F}.ts-bar span{position:absolute;top:-28px;transform:translateX(-50%);font-size:13px;white-space:nowrap}
 @media (orientation:landscape) and (max-height:520px){#ts-bid{width:auto;grid-template-columns:repeat(5,auto)}#ts-bid .btn{padding:0 14px}#ts-bid .w{grid-column:auto}#ts-root header{padding:4px 14px 0}}
 @media (prefers-reduced-motion:reduce){.pc,.ts-pl i{transition:none}#ts-res{animation:none}}
+/* v63 : blackjack (plein écran, hors de #app) et pop-up « Quoi de neuf » */
+body.bj-on nav.tabs{display:none}
+#bj-root{position:fixed;inset:0;z-index:5;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) max(8px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bj-root[hidden],#bj-root [hidden]{display:none!important}
+#bj-in{position:relative;height:100%;max-width:1000px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden}
+#bj-in header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px 2px;min-height:48px}#bj-in header .back{margin:0}#bj-info{color:var(--mute);font-size:14px;white-space:nowrap}#bj-in header .chip{padding:8px 14px}
+#bj-goal{padding:4px 16px 0;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}#bj-goal div{display:flex;justify-content:space-between}#bj-goal b{color:var(--ink)}#bj-goal p{height:8px;margin:5px 0 0;border-radius:9px;background:var(--chip);overflow:hidden}#bj-goal i{display:block;height:100%;background:var(--inv-bg);border-radius:9px;transition:width .4s}
+#bj-tb{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;min-height:0}
+#bj-dl{display:flex;flex-direction:column;align-items:center;gap:6px}
+#bj-in .tt{font:400 34px/1 var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}#bj-in .lb{font-size:14px;font-weight:600;color:var(--mute)}
+.bj-cs{display:flex;justify-content:center;height:var(--ch)}
+.bc{position:relative;flex:none;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.14);background:#fff;color:#0c0c0c;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 3px 9px rgba(0,0,0,.12)}
+.bc.nw{animation:bj-in .26s cubic-bezier(.2,.8,.3,1) backwards}@keyframes bj-in{from{transform:translate(90px,-120px) rotate(12deg);opacity:0}}.bc.fl{animation:bj-fl .3s}@keyframes bj-fl{from{transform:scaleX(0)}}
+.bc.r{color:#C0362F}.bc b{position:absolute;left:10%;top:5%;font:700 calc(var(--cw)*.31)/1 var(--sans);letter-spacing:-.05em}.bc svg{position:absolute;fill:currentColor}.bc .a{left:10%;top:27%;width:24%;height:14%}.bc .z{right:12%;bottom:8%;width:46%;height:27%}.bc u{position:absolute;right:13%;bottom:4%;font:italic 400 calc(var(--cw)*.66)/1 var(--serif);text-decoration:none}
+.bc.h{background:#0c0c0c;box-shadow:0 0 0 1px rgba(255,255,255,.38)}.bc.h::after{content:"";position:absolute;inset:8%;border:1px solid rgba(255,255,255,.35);border-radius:6%}
+#bj-ss{display:flex;justify-content:center;align-items:flex-end}#bj-ss .seat{flex:1;min-width:0;padding:6px 6px 4px;border-radius:18px;transition:opacity .2s}#bj-ss .off{opacity:.4}
+#bj-ss .nm{display:flex;justify-content:center;gap:8px;font-size:14px;white-space:nowrap;margin-bottom:4px}#bj-ss .nm b{font-weight:600;overflow:hidden;text-overflow:ellipsis}#bj-ss .nm span{color:var(--mute);font-weight:500;font-variant-numeric:tabular-nums}
+#bj-ss .hs{display:flex;justify-content:center;gap:10px}#bj-ss .hd{display:flex;flex-direction:column;align-items:center;gap:5px}#bj-ss .dim .bj-cs{opacity:.45}
+#bj-ss .ft{display:flex;align-items:baseline;justify-content:center;gap:7px;white-space:nowrap;min-height:34px;font-size:14px;font-weight:600;color:var(--mute)}#bj-ss .ft em{font:italic 400 24px/1 var(--serif);color:var(--ink)}
+#bj-ss .sd{min-height:20px;text-align:center;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}#bj-ss .win{color:var(--gold-ink)}
+#bj-ac{padding:6px 14px 6px;display:flex;flex-direction:column;gap:10px;justify-content:flex-end;min-height:182px}
+#bj-ac .rw{display:flex;gap:8px;justify-content:center;align-items:center}#bj-ac .btn{flex:1;min-width:0;padding:0 8px;min-height:52px;white-space:nowrap;gap:0;overflow:hidden}#bj-ac .btn .wh{overflow:hidden;text-overflow:ellipsis;max-width:90px;margin-right:4px}#bj-ac .link{flex:none;min-height:44px;padding:0 6px}
+.jt{appearance:none;flex:none;width:58px;height:58px;border-radius:50%;padding:0;background:var(--bg);color:var(--ink);border:2px solid var(--ink);font:400 21px/1 var(--serif);position:relative;cursor:pointer;transition:transform .15s;-webkit-tap-highlight-color:transparent}.jt::before{content:"";position:absolute;inset:4px;border-radius:50%;border:1px dashed currentColor;opacity:.45}
+.jt:nth-child(3),.jt.al{background:var(--inv-bg);color:var(--inv-ink)}.jt.al{box-shadow:0 0 0 2.5px var(--gold);font:600 13px var(--sans)}.jt:active{transform:scale(.93)}.jt:disabled{opacity:.25}
+#bj-ac .sb{appearance:none;flex:1;background:none;color:var(--ink);border:1.5px dashed var(--mute);border-radius:14px;min-height:44px;font:600 14px var(--sans);padding:0 10px;white-space:nowrap;cursor:pointer}#bj-ac .sb.on{border:1.5px solid var(--gold);background:var(--chip)}#bj-ac .sb:disabled{opacity:.35}
+.jt:focus-visible,#bj-ac .sb:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#bj-sh{position:absolute;left:12px;right:12px;bottom:4px;max-width:520px;max-height:calc(100% - 8px);overflow:auto;margin:0 auto;z-index:9;background:var(--glass-solid);border-radius:30px;padding:22px 20px 18px;animation:ts-up .3s cubic-bezier(.2,.8,.3,1)}#bj-sh h2{font-size:36px;line-height:1.05;margin:0 0 6px}#bj-sh .sub{margin:0 0 12px}
+#bj-sh .st{display:flex;gap:8px;margin:10px 0 14px}#bj-sh .st div{flex:1;background:var(--chip);border-radius:16px;padding:11px;font-size:13px;color:var(--mute)}#bj-sh .st b{display:block;font:400 27px/1.1 var(--serif);color:var(--ink)}
+#bj-root.land #bj-dl,#bj-root.flat #bj-dl{flex-direction:row;justify-content:center;gap:14px}#bj-root.land .tt,#bj-root.flat .tt{font-size:25px}#bj-root.land #bj-ss .ft{font-size:13px;gap:5px;min-height:26px}#bj-root.land #bj-ss .ft em{font-size:19px}
+#bj-root.land .seat.on{background:var(--chip)}
+#bj-root.land #bj-ac,#bj-root.flat #bj-ac{min-height:58px;flex-direction:row;align-items:center;padding-top:4px;gap:10px}#bj-root.land .btn,#bj-root.flat #bj-ac .btn{min-height:46px}#bj-root.land .rw,#bj-root.flat .rw{flex:1}#bj-root.land .rw.k,#bj-root.flat .rw.k{flex:none}
+#bj-root.land .jt,#bj-root.flat .jt{width:46px;height:46px;font-size:17px}#bj-root.land .jt.al,#bj-root.flat .jt.al{font:600 12px var(--sans)}#bj-root.land .sb,#bj-root.flat .sb{flex:none;font-size:13px}
+#bj-tn{position:absolute;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}#bj-tn h2{font-size:38px;line-height:1;margin:0}#bj-tn p{margin:0;color:var(--mute);max-width:310px}
+#bj-tn>i{width:54px;height:96px;border:2.5px solid var(--ink);border-radius:12px;animation:bj-tr 2.2s infinite;margin-bottom:16px}@keyframes bj-tr{0%,20%{transform:none}60%,100%{transform:rotate(-90deg)}}
+.news{margin:0 -6px}.news-i{appearance:none;width:100%;border:0;background:none;color:var(--ink);font:400 15px var(--sans);text-align:left;display:flex;align-items:center;gap:14px;padding:12px 6px;border-bottom:1px solid var(--line)}.news-i:last-child{border-bottom:0}button.news-i{cursor:pointer}.news-i b{display:block;font:400 24px/1.1 var(--serif);margin-bottom:2px}.news-i .hint{font-size:13.5px}.news-i .dice{display:flex;gap:4px;flex:none}
+@media (prefers-reduced-motion:reduce){.bc.nw,.bc.fl,#bj-sh,#bj-tn>i{animation:none}#bj-goal i,.jt{transition:none}}
 </style>
 
 <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -3815,6 +3851,242 @@ defGame('tarsolo', {
     if(a==='ts-table'){ S.tsv = null; S.confirm = null; render(); window.scrollTo(0,0); return true; } return false; }
 });
 
+/* =====================================================================================
+   Module Blackjack (v63). Jetons fictifs, vraies règles, sans réseau.
+   Seul = « les tables » : 10 mains pour avoir une fois et demie ses jetons, puis table suivante, mise minimum plus haute. Score = tables passées.
+   À 2 ou 3 = duel sur le même téléphone, en paysage obligatoire : le dernier qui a des jetons gagne, la mise minimum monte toutes les 5 mains.
+   6 paquets remélangés à chaque main, croupier s'arrête à 17, blackjack 3 pour 2, doubler sur 2 cartes, partage une fois (as : une carte chacun), pas d'assurance.
+   L = {order, names, g, startedAt}
+   g = {solo, ph:'bet'|'deal'|'side'|'play'|'split'|'dealer'|'res'|'ok'|'end', n (mains de la table ou du duel), all (mains en tout), t, goal, min, best, tables:[{n, from, to}],
+        log:[{id: jetons}] (duel), i, k, d:[cartes du croupier], hide, p:[{B, bet, sp, st, last, h:[{c, bet, done, sp, r, g}], note, nw, fresh, out}]}
+   bjRun() regarde g.ph et fait l'étape suivante : on peut quitter et reprendre à tout moment.
+   ===================================================================================== */
+const BJ_HANDS = 10, BJ_UP = 5, BJ_SOLO = 200, BJ_DUEL = 500;
+const BJ_F = {1:'A', 11:'V', 12:'D', 13:'R'}, bjV = c => Number(c.slice(1)), bjRed = c => 'HD'.includes(c[0]);
+const bjSum = h => { let t = 0, a = 0; h.forEach(c => { t += Math.min(10, bjV(c)); if(bjV(c)===1) a = 1; }); return a && t<12 ? t+10 : t; };
+const bjNat = h => h.c.length===2 && !h.sp && bjSum(h.c)===21;
+const bjNice = x => { let r = 10; for(const v of [10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000]) if(v <= x*1.15) r = v; return r; };
+const bjGoal = B => Math.round(B*1.5/10)*10, bjMin = (B, t) => bjNice(B*Math.min(.2, .02+.03*t));
+/* Side bets (x pour 1). Paire : les 2 cartes du joueur. 21+3 : ces 2 cartes et la carte visible du croupier. */
+const bjPair = p => bjV(p[0])!==bjV(p[1]) ? null : p[0]===p[1] ? ['Paire parfaite',25] : bjRed(p[0])===bjRed(p[1]) ? ['Paire de couleur',12] : ['Paire mixte',6];
+function bjThree(p, d){ const h = [...p, d], v = h.map(bjV).sort((a,b) => a-b), fl = h.every(c => c[0]===d[0]), tr = v[0]===v[2], st = (v[1]===v[0]+1 && v[2]===v[1]+1) || (v[0]===1 && v[1]===12 && v[2]===13);
+  return tr && fl ? ['Brelan assorti',100] : st && fl ? ['Quinte flush',40] : tr ? ['Brelan',30] : st ? ['Suite',10] : fl ? ['Couleur',5] : null; }
+const bjCost = (g, x) => x.bet + (x.sp ? g.min : 0) + (x.st ? g.min : 0);
+/* Une carte de 6 paquets remélangés : tirage au hasard, en écartant une carte déjà sortie 6 fois dans la main. */
+function bjCard(g){ const out = [...g.d, ...g.p.flatMap(x => x.h.flatMap(h => h.c))]; for(;;){ const c = 'SHCD'[tsRnd(4)]+(1+tsRnd(13)); if(out.filter(x => x===c).length<6) return c; } }
+function bjNew(n){ const g = {solo:n===1, ph:'bet', n:0, all:0, min:10, best:0, i:0, k:0, d:[], hide:true, tables:[], log:[], p:Array.from({length:n}, () => ({B:n===1 ? BJ_SOLO : BJ_DUEL, bet:0, sp:0, st:0, last:0, h:[]}))};
+  g.best = g.p[0].B; if(g.solo) bjTable(g, 1); bjBets(g); return g; }
+function bjTable(g, t){ const B = g.p[0].B; g.t = t; g.from = B; g.goal = bjGoal(B); g.min = bjMin(B, t); g.n = 0; }
+function bjBets(g){ g.ph = 'bet'; g.p.forEach(x => { x.fresh = false; x.bet = 0; }); g.i = g.p.findIndex(x => x.B>0); bjPre(g); }
+function bjPre(g){ const x = g.p[g.i]; x.sp = x.st = 0; x.bet = Math.min(x.B, Math.max(g.min, x.last && x.last<=x.B ? x.last : g.min)); }
+/* Mise posée : joueur suivant, ou distribution (les mises sont déjà prises, quitter ne les rend pas). */
+function bjPlaced(g){ const x = g.p[g.i]; x.last = x.bet; x.fresh = true; let j = g.i+1; while(j<g.p.length && !g.p[j].B) j++;
+  if(j<g.p.length){ g.i = j; return bjPre(g); }
+  g.ph = 'deal'; g.i = -1; g.n++; g.all++; g.d = []; g.hide = true;
+  g.p.forEach(x => { x.note = ''; x.nw = false; x.h = x.fresh ? [{c:[], bet:x.bet}] : []; if(x.fresh) x.B -= bjCost(g, x); }); }
+/* Distribue une carte (joueurs puis croupier, deux tours). Rend false quand tout est donné. */
+function bjDeal(g){ for(let r=1; r<=2; r++){ for(const x of g.p) if(x.h.length && x.h[0].c.length<r){ x.h[0].c.push(bjCard(g)); return true; } if(g.d.length<r){ g.d.push(bjCard(g)); return true; } } return false; }
+/* Side bets réglés dès la distribution. Rend le plus gros gain (x pour 1), ou −1 si personne n'en a pris. */
+function bjSide(g){ let top = -1; g.ph = 'side'; g.p.forEach(x => { if(!x.h.length || !(x.sp || x.st)) return; let w = 0; const t = []; top = Math.max(top, 0);
+    [x.sp && bjPair(x.h[0].c), x.st && bjThree(x.h[0].c, g.d[0])].forEach(r => { if(r){ w += g.min*(r[1]+1); t.push(r[0]+' +'+g.min*r[1]); top = Math.max(top, r[1]); } });
+    x.B += w; x.nw = w>0; x.note = t.join(' · ') || 'Side bet perdu'; }); return top; }
+const bjCur = g => { const x = g.p[g.i]; return x && x.h[g.k]; };
+const bjCanSplit = (g, x) => { const h = x.h[0]; return x.h.length===1 && h.c.length===2 && Math.min(10, bjV(h.c[0]))===Math.min(10, bjV(h.c[1])); };
+function bjSplit(g){ const x = g.p[g.i], h = x.h[0], ace = bjV(h.c[0])===1; x.B -= h.bet; h.sp = 1; h.done = ace ? 1 : 0; x.h.push({c:[h.c.pop()], bet:h.bet, sp:1, done:ace ? 1 : 0}); g.ph = 'split'; }
+/* Règle toutes les mains contre le croupier. */
+function bjSettle(g){ const d = bjSum(g.d), db = g.d.length===2 && d===21;
+  g.p.forEach(x => { x.h.forEach(h => { const t = bjSum(h.c), b = bjNat(h); let w = 0;
+      if(t>21) h.r = 'Sauté'; else if(b && !db){ w = h.bet + Math.floor(h.bet*1.5); h.r = 'Blackjack'; } else if(db && !b) h.r = 'Perdu';
+      else if(d>21 || t>d){ w = h.bet*2; h.r = 'Gagné'; } else if(t===d){ w = h.bet; h.r = 'Égalité'; } else h.r = 'Perdu';
+      x.B += w; h.g = w-h.bet; });
+    if(x.h.length && !x.B) x.out = g.all; });
+  g.best = Math.max(g.best, g.p[0].B); if(!g.solo) g.log.push(g.p.map(x => x.B)); g.ph = 'res'; }
+/* Après le résultat : table passée, fin, ou main suivante. */
+function bjAfter(g){
+  if(g.solo){ const B = g.p[0].B; if(B>=g.goal){ g.tables.push({n:g.n, from:g.from, to:B}); g.ph = 'ok'; } else if(!B || g.n>=BJ_HANDS) g.ph = 'end'; else bjBets(g); return; }
+  if(g.p.filter(x => x.B>0).length<2){ g.ph = 'end'; return; }
+  if(g.n%BJ_UP===0) g.min = bjNice(g.min*2.2); bjBets(g); }
+
+/* ----- La table, hors de #app comme celle du Tarot solo ----- */
+const BJ = {root:null, tid:0, seen:new Set(), flip:false, L:null};
+const bjL = () => S.live.blackjack, bjSave = () => { if(db) saveLiveSoon('blackjack'); else local.save(); };
+const bjName = (L, i) => pname(L.order[i], L.names[L.order[i]]);
+function bjWait(ms, f){ clearTimeout(BJ.tid); BJ.tid = setTimeout(() => { if(BJ.root && !BJ.root.hidden && bjL()===BJ.L) f(); }, ms); }
+function bjBuild(){
+  const r = document.createElement('div'); r.id = 'bj-root'; r.hidden = true;
+  r.innerHTML = `<div id="bj-in"><header><button class="back" data-b="home">← Jeux</button><span id="bj-info" class="num"></span><button class="chip" data-b="more">Infos</button></header><div id="bj-goal"></div>
+    <div id="bj-tb"><div id="bj-dl"></div><div id="bj-ss"></div></div><div id="bj-ac"></div><div id="bj-sh" class="glass" hidden></div></div>
+    <div id="bj-tn" hidden><i aria-hidden="true"></i><h2>Tourne ton <em>téléphone</em></h2><p>Le duel se joue en paysage, pour que chacun ait sa place à la table. Si rien ne bouge, enlève le verrouillage de la rotation.</p><button class="link" data-b="home">Retour aux jeux</button></div>`;
+  document.body.appendChild(r); BJ.root = r;
+  r.addEventListener('click', e => { const b = e.target.closest('[data-b]'), L = bjL(); if(!b || b.disabled || !L) return; const a = b.dataset.b, g = L.g, x = g.p[g.i];
+    if(a==='home') return go('home');
+    if(a==='more'){ S.bjv = 'more'; render(); window.scrollTo(0,0); return; }
+    if(a==='nxt'){ if(g.ph!=='ok') return; g.p[0].last = 0; g.p[0].h = []; g.p[0].note = ''; g.d = []; bjTable(g, g.t+1); bjBets(g); bjSave(); return bjRun(); }
+    if(a==='stop'){ if(g.ph==='end') finishGame('blackjack'); return; }
+    if(g.ph==='bet' && x){
+      if(a==='chip') x.bet += Number(b.dataset.v); else if(a==='all') x.bet = x.B-(bjCost(g, x)-x.bet); else if(a==='clr') x.bet = x.sp = x.st = 0;
+      else if(a==='sp' || a==='st') x[a] = x[a] ? 0 : 1; else if(a==='bet'){ bjPlaced(g); bjSave(); return bjRun(); }
+      return bjDraw(); }
+    if(g.ph==='play'){ const h = bjCur(g); if(!h || h.done || bjSum(h.c)>=21) return;
+      if(a==='hit') h.c.push(bjCard(g)); else if(a==='stay') h.done = 1; else if(a==='dbl'){ if(h.c.length!==2 || x.B<h.bet) return; x.B -= h.bet; h.bet *= 2; h.c.push(bjCard(g)); h.done = 1; }
+      else if(a==='split'){ if(!bjCanSplit(g, x) || x.B<h.bet) return; bjSplit(g); bjSeen(g); } else return;
+      bjSave(); bjRun(); } });
+  new ResizeObserver(() => bjDraw()).observe(r);
+}
+/* Marque les cartes déjà à l'écran (elles ne se redonnent pas après un partage ou une reprise). */
+function bjSeen(g){ g.d.forEach((c,i) => BJ.seen.add(g.all+'|d|'+i)); g.p.forEach((x,p) => x.h.forEach((h,k) => h.c.forEach((c,i) => BJ.seen.add([g.all,p,k,i].join('|'))))); }
+function bjMount(){ const on = !!document.getElementById('bj-slot') && !!bjL(); if(on && !BJ.root) bjBuild();
+  document.body.classList.toggle('bj-on', on); if(!BJ.root) return;
+  const was = !BJ.root.hidden; BJ.root.hidden = !on; if(!on){ clearTimeout(BJ.tid); return; }
+  if(!was || BJ.L!==bjL()){ BJ.L = bjL(); BJ.seen = new Set(); bjSeen(BJ.L.g); bjRun(); } else bjDraw(); }
+function bjRun(){
+  const L = bjL(); if(!L) return; const g = L.g; clearTimeout(BJ.tid);
+  if(g.ph==='deal'){ if(bjDeal(g)){ bjDraw(); return bjWait(170, bjRun); }
+    const top = bjSide(g); bjSave(); bjDraw(); if(top>=25){ const w = g.p.findIndex(x => x.nw); moment(esc(bjName(L, w)), g.p[w].note, true); } return bjWait(top<0 ? 60 : 1100, bjRun); }
+  if(g.ph==='side'){ if(bjSum(g.d)===21) g.ph = 'dealer'; else { g.ph = 'play'; g.i = 0; g.k = 0; } return bjRun(); }
+  if(g.ph==='play'){
+    while(g.i<g.p.length && !g.p[g.i].h[g.k]){ g.i++; g.k = 0; }
+    if(g.i>=g.p.length){ g.ph = 'dealer'; g.i = -1; return bjRun(); }
+    const h = bjCur(g); bjDraw(); if(h.done || bjSum(h.c)>=21) bjWait(h.c.length>2 ? 520 : 200, () => { g.k++; bjRun(); }); return; }
+  if(g.ph==='split'){ bjDraw(); return bjWait(320, () => { const h = g.p[g.i].h.find(h => h.c.length<2); if(h){ h.c.push(bjCard(g)); bjSave(); } else { g.ph = 'play'; g.k = 0; } bjRun(); }); }
+  if(g.ph==='dealer'){
+    if(g.hide){ g.hide = false; g.i = -1; BJ.flip = true; bjDraw(); BJ.flip = false; return bjWait(600, bjRun); }
+    if(bjSum(g.d)<17 && g.p.some(x => x.h.some(h => bjSum(h.c)<=21 && !bjNat(h)))){ g.d.push(bjCard(g)); bjDraw(); return bjWait(560, bjRun); }
+    bjSettle(g); bjSave(); return bjRun(); }
+  if(g.ph==='res'){ bjDraw(); return bjWait(g.solo ? 750 : 1400, () => { bjAfter(g); bjSave(); bjRun(); }); }
+  bjDraw();
+}
+function bjHand(h, room, cw, key, hide){ const m = Math.min(6, (room-cw)/Math.max(1, h.length-1)-cw);
+  return `<div class="bj-cs">${h.map((c, i) => { const k = key+'|'+i, nw = !BJ.seen.has(k); BJ.seen.add(k); const st = `style="z-index:${i}${i ? `;margin-left:${m}px` : ''}"`, v = bjV(c), ic = n => `<svg class="${n}" viewBox="0 0 24 24" aria-hidden="true">${PC_SVG[c[0]]}</svg>`;
+    return hide && i===1 ? `<div class="bc h${nw?' nw':''}" ${st} role="img" aria-label="Carte cachée"></div>`
+      : `<div class="bc${bjRed(c)?' r':''}${nw?' nw':BJ.flip && i===1 && key.includes('|d') ? ' fl' : ''}" ${st} role="img" aria-label="${v===1 ? 'As' : v===11 ? 'Valet' : v===12 ? 'Dame' : v===13 ? 'Roi' : v} de ${TS_SN[c[0]]}"><b>${BJ_F[v]||v}</b>${ic('a')}${v>10 ? `<u>${BJ_F[v]}</u>` : ic('z')}</div>`; }).join('')}</div>`; }
+function bjDraw(){
+  const L = bjL(); if(!BJ.root || BJ.root.hidden || !L) return; const g = L.g, $ = i => document.getElementById(i), land = !g.solo, box = $('bj-in'), W = box.clientWidth, H = box.clientHeight;
+  $('bj-tn').hidden = !(land && innerHeight>innerWidth); BJ.root.classList.toggle('land', land);
+  const flat = g.solo && W>H; BJ.root.classList.toggle('flat', flat);
+  const ch = land || flat ? Math.max(52, Math.min(104, (H-206)/2)) : Math.max(76, Math.min(138, (H-430)/2)), cw = Math.round(ch*.58); box.style.setProperty('--ch', ch+'px'); box.style.setProperty('--cw', cw+'px');
+  const nx = g.ph==='bet' ? 1 : 0;
+  $('bj-info').textContent = g.solo ? `Table ${g.t} · main ${Math.min(BJ_HANDS, g.n+nx)}/${BJ_HANDS}` : `Main ${g.n+nx} · mise min. ${g.min} · monte dans ${BJ_UP-(g.n-1+nx)%BJ_UP}`;
+  const G = $('bj-goal'); G.hidden = !g.solo; if(g.solo){ const B = g.p[0].B; G.innerHTML = `<div><span><b>${B}</b> jetons</span><span>objectif <b>${g.goal}</b></span></div><p><i style="width:${Math.min(100, B/g.goal*100)}%"></i></p>`; }
+  $('bj-dl').innerHTML = `<span class="lb">Croupier</span>${g.d.length ? bjHand(g.d, Math.min(W-40, 360), cw, g.all+'|d', g.hide) : '<div class="bj-cs"></div>'}<span class="tt">${g.d.length ? bjSum(g.hide ? g.d.slice(0,1) : g.d) : '&nbsp;'}</span>`;
+  const sw = W/g.p.length;
+  $('bj-ss').innerHTML = g.p.map((x, i) => { const on = i===g.i && ['bet','play','split'].includes(g.ph), out = !x.B && !x.h.length, room = (sw-24)/Math.max(1, x.h.length)-(x.h.length>1 ? 8 : 0);
+    const hs = x.h.length ? x.h.map((h, k) => `<div class="hd${g.ph==='play' && on && x.h.length>1 && k!==g.k ? ' dim' : ''}">${bjHand(h.c, room, cw, [g.all,i,k].join('|'))}<div class="ft">${h.r ? `<em>${h.r}</em><span class="${h.g>0?'win':''}">${h.g ? tarSign(h.g) : ''}</span>` : `<span class="tt">${h.c.length ? bjSum(h.c) : ''}</span>${bjNat(h) ? '<em>Blackjack</em>' : `<span>mise ${h.bet}</span>`}`}</div></div>`).join('')
+      : `<div class="hd"><div class="bj-cs"></div><div class="ft">${out ? 'À sec' : ''}</div></div>`;
+    return `<div class="seat${on?' on':''}${out?' off':''}">${land ? `<div class="nm"><b>${esc(bjName(L, i))}</b><span>${x.B}${g.ph==='bet' && x.fresh ? ' · mise '+x.bet : ''}</span></div>` : ''}<div class="hs">${hs}</div><div class="sd${x.nw?' win':''}">${x.note||''}</div></div>`; }).join('');
+  bjBar(L, g, land); bjSheet(L, g);
+}
+function bjBar(L, g, land){
+  const A = $app.ownerDocument.getElementById('bj-ac'), x = g.p[g.i]; let html = '';
+  if(g.ph==='bet' && x){ const c = bjCost(g, x), m = g.min, mn = Math.min(m, x.B), can = v => c+v<=x.B, ok = x.bet>=mn && x.bet>0;
+    const nf = v => v>=1000 ? String(v/1000).replace('.', ',')+'k' : v, sb = (k, t) => `<button class="sb${x[k]?' on':''}" data-b="${k}" aria-pressed="${!!x[k]}"${x[k] || can(m) ? '' : ' disabled'}>${t} · ${nf(m)}</button>`;
+    html = `<div class="rw k">${[1,2,5].map(k => `<button class="jt" data-b="chip" data-v="${m*k}" aria-label="Ajouter ${m*k}"${can(m*k) ? '' : ' disabled'}>${nf(m*k)}</button>`).join('')}<button class="jt al" data-b="all">Tapis</button></div>
+      <div class="rw k">${sb('sp','Paire')}${sb('st','21+3')}</div>
+      <div class="rw"><button class="link" data-b="clr">Effacer</button><button class="btn" data-b="bet"${ok ? '' : ' disabled'}>${ok ? `${land ? `<span class="wh">${esc(bjName(L, g.i))}</span> · ` : ''}Miser ${x.bet}${c>x.bet ? ' + '+(c-x.bet) : ''}` : 'Minimum '+mn}</button></div>`; }
+  else if(g.ph==='play' && x && bjCur(g) && !bjCur(g).done && bjSum(bjCur(g).c)<21){ const h = bjCur(g), ok = x.B>=h.bet, two = h.c.length===2;
+    const sp = bjCanSplit(g, x) ? `<button class="btn ghost" data-b="split"${ok ? '' : ' disabled'}>Partager</button>` : '';
+    html = `${sp && !land ? `<div class="rw">${sp}</div>` : ''}<div class="rw">${sp && land ? sp : ''}<button class="btn ghost" data-b="dbl"${two && ok ? '' : ' disabled'}>Doubler</button><button class="btn ghost" data-b="stay">Rester</button><button class="btn" data-b="hit">Tirer</button></div>`; }
+  A.innerHTML = html;
+}
+function bjSheet(L, g){ const s = document.getElementById('bj-sh'), on = g.ph==='ok' || g.ph==='end'; if(!on){ s.hidden = true; return; } if(!s.hidden) return;
+  const B = g.p[0].B, st = a => `<div class="st">${a.map(([v, l]) => `<div><b>${v}</b>${l}</div>`).join('')}</div>`, w = bjWinners(g);
+  s.innerHTML = g.ph==='ok' ? `<h2>Table ${g.t} <em>passée</em></h2><p class="sub">En ${plural(g.n,'main')}, avec ${B} jetons.</p>${st([[bjGoal(B),'objectif'], [bjMin(B, g.t+1),'mise minimum'], [BJ_HANDS,'mains']])}<button class="btn block" data-b="nxt">Table ${g.t+1}</button>`
+    : g.solo ? `<h2>Fini à la <em>table ${g.t}</em></h2><p class="sub">${B ? `Il te manquait ${plural(g.goal-B,'jeton')}.` : 'Plus de jetons.'}</p>${st([[g.tables.length, g.tables.length>1 ? 'tables passées' : 'table passée'], [g.best,'jetons au plus haut']])}<button class="btn block" data-b="stop">Enregistrer la partie</button>`
+    : `<h2>${w.length===1 ? `${esc(bjName(L, w[0]))} <em>gagne</em>` : `<em>Égalité</em>`}</h2><p class="sub">${plural(g.all,'main')} jouée${g.all>1?'s':''}${w.length===1 ? `, ${plural(g.p[w[0]].B,'jeton')} à la fin` : ', à sec en même temps'}.</p><button class="btn block" data-b="stop">Enregistrer la partie</button>`;
+  s.hidden = false; if(g.ph==='ok') celebrate({small:true}); }
+/* Gagnants d'un duel : le plus de jetons ; si tout le monde est à sec, ceux qui ont tenu le plus longtemps. */
+function bjWinners(g){ const sc = x => x.B*1e4 + (x.B ? 9999 : (x.out||0)), m = Math.max(...g.p.map(sc)); return g.p.map((x,i) => i).filter(i => sc(g.p[i])===m); }
+
+const rulesBJ = open => `<details class="rules glass"${open?' open':''}><summary>Règles en bref</summary><ul>
+  <li>Approche-toi de <b>21</b> sans dépasser, et bats le <b>croupier</b>. Il tire jusqu'à 17. Figures = 10, as = 1 ou 11.</li>
+  <li><b>Seul</b> : tu pars avec ${BJ_SOLO} jetons et tu as ${BJ_HANDS} mains pour arriver à ${bjGoal(BJ_SOLO)}. Réussi, tu passes à la table suivante : moitié plus de jetons à atteindre à chaque fois, et une mise minimum plus haute. Raté, c'est fini.</li>
+  <li><b>À 2 ou 3</b> : ${BJ_DUEL} jetons chacun, sur le même téléphone, en paysage. Le dernier qui a des jetons gagne. La mise minimum monte toutes les ${BJ_UP} mains.</li>
+  <li><b>Blackjack</b> (as + 10 ou figure) : payé 3 pour 2. <b>Doubler</b> : mise doublée, une seule carte de plus. <b>Partager</b> : deux cartes de même valeur font deux mains.</li>
+  <li>Side bet <b>Paire</b>, tes 2 premières cartes : parfaite 25 pour 1, même couleur 12, mixte 6.</li>
+  <li>Side bet <b>21+3</b>, tes 2 cartes et celle du croupier : brelan assorti 100 pour 1, quinte flush 40, brelan 30, suite 10, couleur 5.</li>
+  <li>Un side bet coûte la mise minimum. Ce sont des jetons pour jouer, jamais de l'argent.</li></ul></details>`;
+function viewBJ(){
+  const L = bjL(); if(!L) return viewSetup('blackjack'); if(S.bjv!=='more') return '<div id="bj-slot"></div>';
+  const g = L.g, w = g.solo ? [] : bjWinners(g);
+  return `<button class="back" data-a="bj-table">← La table</button><div class="label">${g.solo ? 'Table '+g.t : 'Duel'} · ${plural(g.all,'main')} jouée${g.all>1?'s':''}</div><h1>Le <em>blackjack</em></h1>
+  <div class="glass" style="padding:8px 16px;margin-top:14px"><div class="list">${L.order.map((id,i) => `<div class="item">${av(id, bjName(L, i))}<div class="grow"><div class="name">${esc(bjName(L, i))}</div><div class="meta">${g.solo ? plural(g.tables.length,'table')+' passée'+(g.tables.length>1?'s':'') : g.p[i].B || g.p[i].h.length ? '' : 'À sec'}</div></div><div class="tok"><span>${g.p[i].B}</span><small>jetons</small></div></div>`).join('')}</div></div>
+  <div style="margin-top:14px">${rulesBJ(true)}</div>
+  ${endControls('blackjack', false, g.solo ? `Arrêter ici et enregistrer ${plural(g.tables.length,'table')} passée${g.tables.length>1?'s':''} ?` : `Arrêter le duel et enregistrer ${w.length===1 ? 'la victoire de '+esc(bjName(L, w[0])) : 'l’égalité'} ?`)}`;
+}
+function statsBJ(id, pool){ const st = {played:0, solo:0, bestT:null, sumT:0, chips:0, duels:0, wins:0, hands:0};
+  (pool||S.games).filter(g => kindOf(g)==='blackjack').forEach(g => { const r = (g.results||[]).find(r => r.id===id); if(!r) return; st.played++; st.hands += g.rounds||0;
+    if(isSoloG(g)){ st.solo++; st.bestT = Math.max(st.bestT||0, r.total); st.sumT += r.total; st.chips = Math.max(st.chips, r.best||0); } else { st.duels++; if((g.winners||[]).includes(id)) st.wins++; } });
+  st.rate = st.duels ? st.wins/st.duels : 0; st.avgT = st.solo ? st.sumT/st.solo : 0; return st; }
+function statsBJView(top, ids, nameOf, pool){
+  const rows = [...ids].map(id => ({id, name:nameOf(id), ...statsBJ(id, pool)})).sort((a,b) => b.wins-a.wins || b.rate-a.rate || (b.bestT??-1)-(a.bestT??-1));
+  const so = [...rows].filter(r => r.solo).sort((a,b) => b.bestT-a.bestT || b.chips-a.chips)[0], w = rows[0].wins ? rows[0] : null, most = bestOf(rows,'played');
+  return top + `<div class="podium">
+    ${w ? award('Roi du duel', w, plural(w.wins,'victoire'), pct(w.rate)+' de victoires', true) : ''}
+    ${so && so.bestT ? award('Le plus loin', so, plural(so.bestT,'table')+' passée'+(so.bestT>1?'s':''), 'seul', !w) : ''}
+    ${so && so.chips ? award('Plus gros tas', bestOf(rows,'chips'), plural(bestOf(rows,'chips').chips,'jeton'), 'seul') : ''}
+    ${award('Le plus assidu', most, plural(most.played,'partie'), '')}
+  </div>
+  <h2>Classement</h2>
+  <div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats"><thead><tr><th></th><th>Joueur</th><th>V.</th><th>Duels</th><th>Tables</th><th>Seul</th></tr></thead>
+  <tbody>${rows.map((r,i) => `<tr><td class="rank">${i+1}</td><td style="text-align:left;min-width:110px">${dot(r.id)}<b>${esc(r.name)}</b></td><td>${r.duels ? r.wins : '–'}</td><td>${r.duels}</td><td>${r.solo ? r.bestT : '–'}</td><td>${r.solo}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">Classement par victoires en duel, puis par record de tables passées seul.</p>`;
+}
+const bjTabs = n => plural(n,'table')+' passée'+(n>1?'s':'');
+defGame('blackjack', {
+  name:'Blackjack', doc:'gbj', min:1, max:3, noFix:true, get manualEnd(){ const L = bjL(); return !!(L && L.g.all); },
+  card: L => ({dice:['A','21','R'].map(v => `<span class="card">${v}</span>`).join(''), hint:'Seul, table après table, ou en duel à 2 ou 3', pill: L ? 'En cours · '+(L.g.solo ? 'table '+L.g.t : 'duel') : ''}),
+  setupSub:'Seul : des tables de plus en plus dures. À 2 ou 3 : un duel sur le même téléphone, en paysage.', setupRules: () => rulesBJ(true),
+  newLive: (order, names) => ({order, names, g:bjNew(order.length), startedAt:Date.now()}),
+  summary: L => L.g.solo ? `table ${L.g.t} · ${plural(L.g.p[0].B,'jeton')}` : L.g.p.map(x => x.B).join(' / '),
+  view: viewBJ, resetUi(){ S.bjv = null; },
+  record(L){ const g = L.g, base = {game:'blackjack', date:Date.now(), startedAt:L.startedAt, rounds:g.all, virtual:true};
+    if(g.solo) return {...base, results:[{id:L.order[0], name:bjName(L, 0), total:g.tables.length, best:g.best}], winners:[], sheet:{tables:JSON.parse(JSON.stringify(g.tables))}};
+    return {...base, results:L.order.map((id,i) => ({id, name:bjName(L, i), total:g.p[i].B, ...(g.p[i].B ? {} : {out:g.p[i].out||g.all})})), winners:bjWinners(g).map(i => L.order[i]),
+      sheet:{rounds:g.log.map(a => ({scores:Object.fromEntries(L.order.map((id,i) => [id, a[i]]))}))}}; },
+  stats: statsBJ, statsView: statsBJView,
+  player: id => { const s = statsBJ(id); return psection('Blackjack', s.played, (s.duels ? stile('Victoires', s.wins, pct(s.rate)+' en duel') : '') + stile('Parties', s.played) + (s.solo ? stile('Record', s.bestT, 'tables passées') + stile('Moyenne', numFr(s.avgT, true), 'tables passées') + stile('Plus gros tas', s.chips, 'jetons') : '') + stile('Mains', s.hands, 'jouées'), 'blackjack', id); },
+  outcome: (g, id) => { const r = g.results.find(r => r.id===id); return isSoloG(g) ? bjTabs(r.total) : (g.winners||[]).includes(id) ? '<b>Gagne</b> le duel' : 'Perd le duel'; },
+  win: (g, id) => isSoloG(g) ? null : (g.winners||[]).includes(id) ? 1 : 0,
+  duel: (g, r) => -(r.total*1e4 + (r.total ? 9999 : r.out||0)), 
+  mine: (g, r, pid) => isSoloG(g) ? {k:'blackjack', d:g.date, w:0, p:r.total} : {k:'blackjack', d:g.date, w:(g.winners||[]).includes(pid) ? 1 : 0, r:(g.winners||[]).includes(pid) ? 1 : 2},
+  val: r => r.total,
+  friendTiles: (s, tile) => tile('Parties', s.n) + tile('Duels gagnés', s.w) + tile('Record', s.best ?? '–', 'tables passées'),
+  friendOut: x => x.r ? (x.w ? '<b>Gagne</b> le duel' : 'Perd le duel') : bjTabs(x.p||0),
+  extra: g => plural(g.rounds||0,'main'),
+  hist: (g, nm) => isSoloG(g) ? {title:`${nm(g.results[0])} <em>${bjTabs(g.results[0].total)}</em>`, body:`<div class="gscores"><span>${plural(g.rounds||0,'main')}</span><span>Au plus haut <b>${g.results[0].best||0}</b></span></div>`} : histByTotal(g, nm, false, `<span>${plural(g.rounds||0,'main')}</span>`),
+  result: (g, nm) => { if(isSoloG(g)){ const r = g.results[0]; return {head:`${nm(r)} · <em>${bjTabs(r.total)}</em>`, rows:[{r, rk:'', meta:`${plural(g.rounds||0,'main')} · ${r.best||0} jetons au plus haut`, big:`${r.total}<small>${r.total>1?'tables':'table'}</small>`, win:r.total>0}]}; }
+    const sc = r => r.total*1e4 + (r.total ? 9999 : r.out||0), res = [...g.results].sort((a,b) => sc(b)-sc(a)), win = res.filter(r => (g.winners||[]).includes(r.id));
+    return {head:`${andList(win.map(nm))} <em>${win.length>1 ? 'ex æquo' : 'gagne'}</em>`, rows:res.map(r => ({r, rk:1+res.filter(x => sc(x)>sc(r)).length, meta:r.total ? '' : `À sec à la main ${r.out}`, big:`${r.total}<small>jetons</small>`, win:win.includes(r)}))}; },
+  sheetTitle:'Détail', sheet: (g, sh, ids, nmOf, head, el, title) => {
+    if(isSoloG(g)) return (sh.tables||[]).length ? `<h2>Tables</h2><div class="glass tbl-wrap" style="padding:4px 12px"><table class="stats"><thead><tr><th></th><th>Départ</th><th>Arrivée</th><th>Mains</th></tr></thead><tbody>${sh.tables.map((t,i) => `<tr><td style="text-align:left">Table ${i+1}</td><td>${t.from}</td><td>${t.to}</td><td>${t.n}</td></tr>`).join('')}</tbody></table></div>` : '';
+    const R = sh.rounds||[], tot = {}; ids.forEach(id => { tot[id] = 0; }); const log = R.map((r,i) => ({fin:Object.fromEntries(ids.map(id => [id, (r.scores[id]||0) - (i ? R[i-1].scores[id]||0 : BJ_DUEL)]))}));
+    log.forEach(x => ids.forEach(id => { tot[id] += x.fin[id]; })); return skyChart(ids, {log, tot}, nmOf, el, {end:null, unit:'main'}) + `<p class="hint">Jetons gagnés ou perdus depuis le départ (${BJ_DUEL} chacun).</p>`; },
+  click(el, a){ if(a==='bj-table'){ S.bjv = null; S.confirm = null; render(); window.scrollTo(0,0); return true; } return false; }
+});
+
+/* =====================================================================================
+   Quoi de neuf (v63, Louis 29/12) : pop-up à la première ouverture après une mise à jour, seulement pour les gros changements.
+   Ajouter une ligne à NEWS (v = version où ça arrive, k = jeu à ouvrir ou absent) suffit ; sans ligne, la mise à jour reste silencieuse.
+   Quelqu'un qui saute des versions voit tout ce qu'il a raté. yz-news = dernière version annoncée sur ce téléphone.
+   ===================================================================================== */
+const NEWS = [
+  {v:62, k:'tarsolo', t:'Tarot solo', d:'Seul contre 3 bots, même sans réseau.'},
+  {v:63, k:'blackjack', t:'Blackjack', d:'Seul, table après table, ou en duel à 2 ou 3 sur le même téléphone.'}
+];
+const NEWS_KEY = 'yz-news', NEWS_FROM = 60; /* téléphone déjà utilisé mais sans yz-news : il vient d'une version d'avant la v63 */
+function newsList(){ let seen = Number(lsGet(NEWS_KEY)); const cur = Number(window.APP_VERSION);
+  if(!seen){ if(!Object.keys(S.players).length && !S.games.length){ lsSet(NEWS_KEY, cur); return []; } seen = NEWS_FROM; }
+  return NEWS.filter(n => n.v>seen && n.v<=cur).reverse(); }
+function newsShow(){
+  if(db || !S.ready || S.locked || S.view!=='home' || $ov.innerHTML || document.hidden) return;
+  const list = newsList(); if(!list.length) return;
+  $ov.innerHTML = `<div class="scrim fade" data-close></div><div class="panel glass pop" role="dialog" aria-label="Quoi de neuf">
+    <h3>Quoi de <em>neuf</em> ?</h3><div class="meta">${list.length>1 ? 'Des jeux arrivent dans le carnet.' : list[0].k ? 'Un nouveau jeu arrive dans le carnet.' : 'Le carnet a changé.'}</div>
+    <div class="news">${list.map(n => `<${n.k ? `button data-nk="${n.k}"` : 'div'} class="news-i">${n.k ? `<span class="dice">${GAMES[n.k].card(null).dice}</span>` : ''}<span class="grow"><b>${n.t}</b><span class="hint">${n.d}</span></span>${n.k ? '<span class="chev" aria-hidden="true">›</span>' : ''}</${n.k ? 'button' : 'div'}>`).join('')}</div>
+    <div class="foot"><button class="btn" data-close>C’est parti</button></div></div>`;
+  $ov.onclick = e => { const n = e.target.closest('[data-nk]'); if(!n && !e.target.closest('[data-close]')) return; lsSet(NEWS_KEY, Number(window.APP_VERSION)); closePanel(); if(n) go(n.dataset.nk); };
+}
+
 /* ================= players ================= */
 const tagOf = p => !p.uid || db ? '' : p.uid===myUid() ? '<b style="color:var(--ink)">Toi</b> · ' : friendUids().has(p.uid) ? '<b style="color:var(--ink)">Ami</b> · ' : '';
 function viewPlayers(){
@@ -5803,6 +6075,8 @@ function afterRender(same){
   try{ const eg = eggHere(S.view); if(eg && !document.querySelector('.egg-hide')) $app.insertAdjacentHTML('beforeend', eg); }catch(e){}
   const rm = reduceMotion();
   try{ tsMount(); }catch(e){ console.error(e); }
+  try{ bjMount(); }catch(e){ console.error(e); }
+  if(S.view==='home') setTimeout(newsShow, 450);
   $app.querySelectorAll('[data-ck]').forEach(el => { const k = el.dataset.ck, to = Number(el.dataset.n), from = NUMS.get(k); NUMS.set(k, to);
     if(same && !rm && from!==undefined && from!==to && isFinite(from)) tweenNum(el, from, to); });
   const bars = [...$app.querySelectorAll('[data-bk]')].map(el => { const k = el.dataset.bk, to = Number(el.dataset.w), from = BARS.get(k); BARS.set(k, to);
@@ -6047,7 +6321,7 @@ boot();
 
 <script>
 /* Offline + updates. Updating only replaces the app files; game data lives in localStorage and is never touched. */
-window.APP_VERSION = '62';
+window.APP_VERSION = '63';
 if('serviceWorker' in navigator){
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if(reloading) return; reloading = true; location.reload(); });
